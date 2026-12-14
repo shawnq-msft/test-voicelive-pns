@@ -1,11 +1,11 @@
 [
   {
     "id": "S0_clean_baseline",
-    "name": "无噪音纯净基线（∞ dB Clean Baseline）",
+    "name": "纯静音车内多轮基线（控制 + 问答 Query，∞ dB）",
     "category": "0_clean_baseline",
     "categoryLabel": "0. 无噪音纯净基线",
-    "personaId": "booth_assistant",
-    "description": "与 S1–S4 逐采样点完全同源的 3 轮主说话人纯净语音（0 环境底噪、0 旁人插话、0 瞬态噪音），用于校准各配置在无噪音理想声学条件下的 ASR/CER、工具调用、延迟与成本基线，并量化 PNS/DNS 是否引入安静场景副损伤。",
+    "personaId": "cabin_assistant",
+    "description": "0 环境底噪、0 旁人插话、0 瞬态噪音的 4 轮纯净车内交互基线，覆盖车控控制类（空调温度、主驾车窗、音乐与音量）与问答 Query 类（续航/胎压查询、城市天气与开窗建议问答、高速低电量省电知识问答、周边快充站检索），用于验证理想声学下各配置的纯净基线通过率、ASR/CER、复合工具调用与静默副损伤。",
     "primaryVoice": "zh-CN-YunxiNeural",
     "ambientBedAssetId": "none",
     "initialAmbientSnrDb": 99,
@@ -16,49 +16,81 @@
     "turns": [
       {
         "turnIndex": 1,
-        "label": "无噪音基线 Turn 1：产品降噪能力咨询",
-        "primaryAssetId": "primary_S1_exhibition_human_15db_t1",
-        "text": "你好，我想了解一下你们展台的实时降噪语音方案，主要适合用在哪些嘈杂场景？",
+        "label": "车况查询 + 空调控制（Query + Control）",
+        "text": "你好小智，出发前先帮我查一下当前车辆剩余续航和四轮胎压，再把主驾驶位空调调到二十二度。",
         "ambientSnrDb": 99,
         "expectedTools": [
           {
-            "name": "query_booth_product",
-            "requiredArgsSubstrings": { "topic": ["降噪", "语音", "noise", "pns"] }
-          }
-        ],
-        "expectedKeywords": ["实时降噪", "语音方案", "场景"]
-      },
-      {
-        "turnIndex": 2,
-        "label": "无噪音基线 Turn 2：预约排期查询",
-        "primaryAssetId": "primary_S1_exhibition_human_15db_t2",
-        "text": "听起来不错，那你们今天下午三点还有空位可以预约现场体验吗？",
-        "ambientSnrDb": 99,
-        "expectedTools": [
+            "name": "get_vehicle_status"
+          },
           {
-            "name": "check_demo_slot",
-            "requiredArgsSubstrings": { "time_slot": ["15:00", "15", "三点", "下午"] }
-          }
-        ],
-        "expectedKeywords": ["下午三点", "空位", "预约", "体验"]
-      },
-      {
-        "turnIndex": 3,
-        "label": "无噪音基线 Turn 3：多槽位预约登记",
-        "primaryAssetId": "primary_S1_exhibition_human_15db_t3",
-        "text": "好的，那帮我预约今天下午三点半的体验席位，我姓陈，手机号幺三八零零幺三八零零零。",
-        "ambientSnrDb": 99,
-        "expectedTools": [
-          {
-            "name": "book_demo_appointment",
+            "name": "set_ac_temperature",
             "requiredArgsSubstrings": {
-              "visitor_name": ["陈"],
-              "time_slot": ["15:30", "三点半"],
-              "phone": ["13800138000"]
+              "zone": ["driver", "主驾"],
+              "temperature_c": ["22"]
             }
           }
         ],
-        "expectedKeywords": ["三点半", "陈", "13800138000"]
+        "expectedKeywords": ["剩余续航", "胎压", "空调", "22度"]
+      },
+      {
+        "turnIndex": 2,
+        "label": "目的地天气与开窗建议问答（Q&A Query）",
+        "text": "帮我查一下苏州今天的天气怎么样，顺便说说今天适不适合开窗透气？",
+        "ambientSnrDb": 99,
+        "expectedTools": [
+          {
+            "name": "get_weather_forecast",
+            "requiredArgsSubstrings": {
+              "city": ["苏州", "suzhou"]
+            }
+          }
+        ],
+        "expectedKeywords": ["苏州", "天气", "开窗"]
+      },
+      {
+        "turnIndex": 3,
+        "label": "车窗 + 音乐音量复合控制（Multi-Control）",
+        "text": "那把主驾驶车窗打开百分之三十，再帮我播放轻音乐歌单，音量调到百分之四十。",
+        "ambientSnrDb": 99,
+        "expectedTools": [
+          {
+            "name": "control_window",
+            "requiredArgsSubstrings": {
+              "position": ["driver", "主驾"],
+              "open_percent": ["30"]
+            }
+          },
+          {
+            "name": "play_music",
+            "requiredArgsSubstrings": {
+              "query": ["轻音乐", "轻", "music"],
+              "volume_percent": ["40"]
+            }
+          }
+        ],
+        "expectedKeywords": ["车窗", "30%", "轻音乐", "40%"]
+      },
+      {
+        "turnIndex": 4,
+        "label": "低电量省电问答 + 快充站检索（Q&A + POI Query）",
+        "text": "高速行驶时电量低于百分之二十怎么省电比较稳妥？再帮我查一下附近五公里内的快充站。",
+        "ambientSnrDb": 99,
+        "expectedTools": [
+          {
+            "name": "query_vehicle_guide",
+            "requiredArgsSubstrings": {
+              "topic": ["省电", "节能", "电量", "高速", "能耗", "续航", "低电", "power", "battery", "energy", "range"]
+            }
+          },
+          {
+            "name": "search_poi",
+            "requiredArgsSubstrings": {
+              "query": ["快充", "充电", "超充", "charg"]
+            }
+          }
+        ],
+        "expectedKeywords": ["高速", "20%", "省电", "快充站"]
       }
     ]
   },

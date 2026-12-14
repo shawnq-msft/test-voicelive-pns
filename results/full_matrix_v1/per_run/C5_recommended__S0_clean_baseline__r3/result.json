@@ -3,18 +3,18 @@
   "scenarioId": "S0_clean_baseline",
   "configId": "C5_recommended",
   "repeatIndex": 3,
-  "startedAt": "2026-12-14T06:35:03.304Z",
-  "completedAt": "2026-12-14T06:36:37.628Z",
-  "durationMs": 92900,
+  "startedAt": "2026-12-14T11:02:08.360Z",
+  "completedAt": "2026-12-14T11:04:53.174Z",
+  "durationMs": 162900,
   "endpoint": "https://<your-resource>.cognitiveservices.azure.com",
   "region": "eastus2",
   "apiVersion": "2026-07-15",
   "model": "gpt-realtime-2.1",
   "voiceName": "zh-CN-XiaoxiaoMultilingualNeural",
-  "sessionId": "sess_EutwI1aqWo5cKe9nWLtsq",
-  "status": "partial",
+  "sessionId": "sess_Euy6mWVOjrYFT0j49wBxD",
+  "status": "pass",
   "sessionCreatedRaw": {
-    "id": "sess_EutwI1aqWo5cKe9nWLtsq",
+    "id": "sess_Euy6mWVOjrYFT0j49wBxD",
     "model": "gpt-realtime-2.1",
     "modalities": [
       "audio"
@@ -43,7 +43,7 @@
     "tools": [],
     "tool_choice": "auto",
     "max_response_output_tokens": "inf",
-    "expires_at": 1797233706,
+    "expires_at": 1797249732,
     "object": "realtime.session",
     "input_audio_sampling_rate": 24000,
     "animation": null,
@@ -62,13 +62,13 @@
     "truncation": "auto"
   },
   "sessionUpdatedRaw": {
-    "id": "sess_EutwI1aqWo5cKe9nWLtsq",
+    "id": "sess_Euy6mWVOjrYFT0j49wBxD",
     "model": "gpt-realtime-2.1",
     "modalities": [
-      "text",
-      "audio"
+      "audio",
+      "text"
     ],
-    "instructions": "【身份与背景】\n你是云声科技（CloudVoice Tech）年度科技展会展台的官方实时语音顾问，使用自然、礼貌、简洁的中文普通话接待来访观众，介绍展台演示的实时语音交互与降噪技术，并协助查询当天现场体验排期与登记预约。\n\n【可用工具】\n- query_booth_product(topic)：查询展台展示产品的技术特性、适用场景与亮点。\n- check_demo_slot(time_slot)：查询指定时段是否仍有现场体验空位及推荐时段。\n- book_demo_appointment(visitor_name, time_slot, phone)：为观众登记现场体验预约；提交前需确认称呼、时段和 11 位手机号码。\n\n【对话准则】\n1. 仅回应当前正与你交互的来访观众的问题，忽略展馆背景杂音与无关闲聊。\n2. 遇到产品信息查询、空位查询或预约请求时，必须优先调用对应工具，并基于工具返回的真实结果作答，不可编造排期或参数。\n3. 每次回复简洁清晰、口语化（一般 2~4 句话），但在观众要求详细介绍时给予充分说明；如观众中途打断并提出新要求，立即响应新指令。",
+    "instructions": "【身份与背景】\n你是“小智”，一位智能新能源汽车的官方车载语音助手，使用自然、清晰、简洁的中文普通话协助驾驶员完成多轮车内交互，涵盖车辆控制（空调、车窗、导航、音乐）与信息问答查询（车况、天气、用车知识与周边设施检索）。\n\n【可用工具】\n- get_vehicle_status()：查询当前车辆剩余续航里程、电量及四轮胎压状态。\n- set_ac_temperature(zone, temperature_c, fan_mode)：调节指定温区（driver/passenger/all）空调温度与风量模式。\n- control_window(position, open_percent)：控制指定车窗（driver/passenger/all）开合百分比（0 为全关，100 为全开）。\n- set_navigation(destination, preference)：设置导航目的地与路线偏好（fastest/highway/avoid_tolls）。\n- play_music(query, volume_percent)：按歌手、歌名或歌单播放音乐并可选设置音量。\n- search_poi(query, radius_km)：检索周边兴趣点（餐厅、停车场、服务区、充电设施等）。\n- get_weather_forecast(city, timeframe)：查询指定城市的实时天气、温度、风力与空气质量，供出行与开窗舒适度参考。\n- query_vehicle_guide(topic)：查询新能源用车知识、续航节能建议、充电规范与行车安全指引。\n\n【对话准则】\n1. 专注执行驾驶员指令，忽略风噪、路噪、车载音乐或无关背景闲聊。\n2. 涉及车控、导航、车况、天气、用车知识问答、周边检索或音乐指令时，必须准确调用对应工具（如一句话包含多项控制或问答请求，则一次性调用全部所需工具，无需等待二次确认），并依据工具返回结果清晰作答。\n3. 回复自然流畅、避免冗长；如果驾驶员明确要求“详细完整介绍”（例如规划多日自驾路线或介绍多个地点特点），请给出条理清晰、较充分的多点说明（约 6~8 句话）。若驾驶员发出明确打断或更改指令，立即停止当前话题并执行新指令；若只是简短附和（如“嗯、好的、继续”），自然保持原话题。",
     "voice": {
       "name": "zh-CN-XiaoxiaoMultilingualNeural",
       "type": "azure-standard",
@@ -111,7 +111,7 @@
       "idle_timeout_ms": null,
       "profile": "classic",
       "end_of_utterance_detection": {
-        "model": "microsoft-decision-1",
+        "model": "microsoft-decision-1.1",
         "threshold": null,
         "threshold_level": null,
         "timeout": null,
@@ -149,70 +149,165 @@
     },
     "tools": [
       {
-        "name": "query_booth_product",
-        "description": "查询展台产品的技术特性、适用场景与核心指标。",
+        "name": "get_vehicle_status",
+        "description": "查询当前车辆剩余续航里程、电量百分比与四轮胎压状态。",
+        "type": "function",
+        "parameters": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "set_ac_temperature",
+        "description": "设置车内空调温度与风量模式。",
+        "type": "function",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "zone": {
+              "type": "string",
+              "description": "温区：driver / passenger / all"
+            },
+            "temperature_c": {
+              "type": "number",
+              "description": "目标温度（摄氏度，16~30）"
+            },
+            "fan_mode": {
+              "type": "string",
+              "description": "可选风量模式，如 auto / low / high"
+            }
+          },
+          "required": [
+            "temperature_c"
+          ]
+        }
+      },
+      {
+        "name": "control_window",
+        "description": "控制车窗开启或关闭百分比。",
+        "type": "function",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "position": {
+              "type": "string",
+              "description": "车窗位置：driver / passenger / all"
+            },
+            "open_percent": {
+              "type": "number",
+              "description": "开启百分比 0~100，0 表示全关"
+            }
+          },
+          "required": [
+            "open_percent"
+          ]
+        }
+      },
+      {
+        "name": "set_navigation",
+        "description": "启动或更新车载导航目的地与路线偏好。",
+        "type": "function",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "destination": {
+              "type": "string",
+              "description": "目的地名称"
+            },
+            "preference": {
+              "type": "string",
+              "description": "路线偏好：fastest / highway / avoid_tolls"
+            }
+          },
+          "required": [
+            "destination"
+          ]
+        }
+      },
+      {
+        "name": "play_music",
+        "description": "播放指定歌手、歌曲或歌单音乐，并可选调整音量。",
+        "type": "function",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "歌手名、歌曲名或歌单类型"
+            },
+            "volume_percent": {
+              "type": "number",
+              "description": "可选音量百分比 0~100"
+            }
+          },
+          "required": [
+            "query"
+          ]
+        }
+      },
+      {
+        "name": "search_poi",
+        "description": "查询周边餐厅、停车场、服务区、充电设施等兴趣点。",
+        "type": "function",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "检索关键词"
+            },
+            "radius_km": {
+              "type": "number",
+              "description": "可选检索半径（公里）"
+            }
+          },
+          "required": [
+            "query"
+          ]
+        }
+      },
+      {
+        "name": "get_weather_forecast",
+        "description": "查询指定城市的天气状况、气温、风力与空气质量。",
+        "type": "function",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "city": {
+              "type": "string",
+              "description": "目标城市名称"
+            },
+            "timeframe": {
+              "type": "string",
+              "description": "时间范围，如今天、明天或周末"
+            }
+          },
+          "required": [
+            "city"
+          ]
+        }
+      },
+      {
+        "name": "query_vehicle_guide",
+        "description": "查询新能源汽车用车知识、节能驾驶建议、充电注意事项或行车规范。",
         "type": "function",
         "parameters": {
           "type": "object",
           "properties": {
             "topic": {
               "type": "string",
-              "description": "产品主题或关键词，如实时降噪、声纹隔离、语音交互等"
+              "description": "咨询主题关键词"
             }
           },
           "required": [
             "topic"
           ]
         }
-      },
-      {
-        "name": "check_demo_slot",
-        "description": "查询当天指定时间段是否还有展台现场体验席位。",
-        "type": "function",
-        "parameters": {
-          "type": "object",
-          "properties": {
-            "time_slot": {
-              "type": "string",
-              "description": "目标时段，例如 15:00 或 下午三点"
-            }
-          },
-          "required": [
-            "time_slot"
-          ]
-        }
-      },
-      {
-        "name": "book_demo_appointment",
-        "description": "为观众登记现场体验预约席位。",
-        "type": "function",
-        "parameters": {
-          "type": "object",
-          "properties": {
-            "visitor_name": {
-              "type": "string",
-              "description": "观众姓名或姓氏称呼"
-            },
-            "time_slot": {
-              "type": "string",
-              "description": "预约时段，例如 15:30"
-            },
-            "phone": {
-              "type": "string",
-              "description": "11 位手机号码"
-            }
-          },
-          "required": [
-            "visitor_name",
-            "time_slot",
-            "phone"
-          ]
-        }
       }
     ],
     "tool_choice": "auto",
     "max_response_output_tokens": "inf",
-    "expires_at": 1797233706,
+    "expires_at": 1797249732,
     "object": "realtime.session",
     "input_audio_sampling_rate": 24000,
     "animation": null,
@@ -260,8 +355,8 @@
       },
       {
         "path": "turn_detection.end_of_utterance_detection.model",
-        "expected": "microsoft-decision-1",
-        "actual": "microsoft-decision-1",
+        "expected": "microsoft-decision-1.1",
+        "actual": "microsoft-decision-1.1",
         "ok": true
       },
       {
@@ -287,46 +382,53 @@
   "turns": [
     {
       "turnIndex": 1,
-      "primaryAssetId": "primary_S1_exhibition_human_15db_t1",
-      "referenceText": "你好，我想了解一下你们展台的实时降噪语音方案，主要适合用在哪些嘈杂场景？",
+      "primaryAssetId": "primary_S0_clean_baseline_t1",
+      "referenceText": "你好小智，出发前先帮我查一下当前车辆剩余续航和四轮胎压，再把主驾驶位空调调到二十二度。",
       "ambientSnrAtStartDb": 99,
       "ambientSnrAtEndDb": 99,
       "measuredEffectiveSnrDb": null,
       "userAudioStartOffsetMs": 900,
-      "userAudioEndOffsetMs": 7200,
+      "userAudioEndOffsetMs": 9000,
       "speechStartedOffsetMs": 1400,
-      "speechStoppedOffsetMs": 8100,
-      "firstAiAudioOffsetMs": 9200,
-      "firstAiAudioLatencyMs": 2000,
-      "responseDoneOffsetMs": 12400,
-      "userTranscript": "你好。 我想了解一下你们展台的实时降噪语音方案。 主要适合用在哪些嘈杂场景？",
+      "speechStoppedOffsetMs": 10000,
+      "firstAiAudioOffsetMs": 11100,
+      "firstAiAudioLatencyMs": 2100,
+      "responseDoneOffsetMs": 14000,
+      "userTranscript": "你好，小智出发前先帮我查一下当前车辆剩余续航和四轮胎压。再把主驾驶位空调调到22度。",
       "userTranscriptParts": [
-        "你好。",
-        "我想了解一下你们展台的实时降噪语音方案。",
-        "主要适合用在哪些嘈杂场景？"
+        "你好，小智出发前先帮我查一下当前车辆剩余续航和四轮胎压。再把主驾驶位空调调到22度。"
       ],
-      "assistantTranscript": "我来帮你查一下这个方案的适用场景和特点，然后用简洁口语的方式告诉你。 我们的实时降噪云方案很适合“人多又乱”的环境，比如科技展会、开放式大厅、高速开窗的智能座舱，还有嘈杂的客服或外呼现场。它可以在强人声干扰下尽量锁定目标说话人，同时抑制风噪、背景音乐等，让语音交互更稳、更清晰。",
+      "assistantTranscript": "好的，出发前的检查和调节我来处理一下，请稍等片刻。 已完成。当前剩余续航约 412 公里，电量 78%。四轮胎压：前左 2.5 bar、前右 2.5 bar、后左 2.6 bar、后右 2.6 bar，整体在正常范围。主驾驶空调已调到 22 度（自动风量）。",
       "normalizedCer": 0,
       "keywordRecall": 1,
       "matchedKeywords": [
-        "实时降噪",
-        "语音方案",
-        "场景"
+        "剩余续航",
+        "胎压",
+        "空调",
+        "22度"
       ],
       "missedKeywords": [],
       "bystanderLeakedKeywords": [],
       "toolCalls": [
         {
           "turnIndex": 1,
-          "callId": "call_UHjyCOcDxzlNgK2N",
-          "name": "query_booth_product",
-          "argumentsJson": "{\"topic\":\"实时降噪云方案 适用场景\"}",
-          "outputJson": "{\"ok\":true,\"product\":\"实时多模态语音降噪与个人声纹隔离方案 (Voice Live PNS + Dynamic VAD)\",\"highlights\":[\"支持零显式录制的动态目标声纹锁定，可在展会、车载等强人声干扰环境下抑制旁人语音\",\"结合 mas_dns 与深度神经网络抑制风噪、胎噪、瞬态敲击与背景音乐\",\"内置动态打断分类器与语义停顿判断，避免附和与短停顿导致的误打断或抢答\"],\"typical_scenarios\":[\"科技展会与开放大厅\",\"高速开窗智能座舱\",\"嘈杂客服与外呼现场\"]}",
-          "offsetMs": 9000
+          "callId": "call_afBUUJhwSNlksSgL",
+          "name": "get_vehicle_status",
+          "argumentsJson": "{}",
+          "outputJson": "{\"ok\":true,\"battery_percent\":78,\"remaining_range_km\":412,\"tire_pressure_bar\":{\"front_left\":2.5,\"front_right\":2.5,\"rear_left\":2.6,\"rear_right\":2.6},\"status_summary\":\"四轮胎压均在正常范围，续航充足。\"}",
+          "offsetMs": 11000
+        },
+        {
+          "turnIndex": 1,
+          "callId": "call_HHRmoBVKS5VYregO",
+          "name": "set_ac_temperature",
+          "argumentsJson": "{\"zone\": \"driver\", \"temperature_c\": 22}",
+          "outputJson": "{\"ok\":true,\"zone\":\"driver\",\"temperature_c\":22,\"fan_mode\":\"auto\"}",
+          "offsetMs": 11000
         }
       ],
-      "toolChecksPassed": 1,
-      "toolChecksTotal": 1,
+      "toolChecksPassed": 2,
+      "toolChecksTotal": 2,
       "eouPauseWindowsChecked": 0,
       "eouPrematureCutIn": false,
       "isTrueBargeIn": false,
@@ -335,42 +437,41 @@
     },
     {
       "turnIndex": 2,
-      "primaryAssetId": "primary_S1_exhibition_human_15db_t2",
-      "referenceText": "听起来不错，那你们今天下午三点还有空位可以预约现场体验吗？",
+      "primaryAssetId": "primary_S0_clean_baseline_t2",
+      "referenceText": "帮我查一下苏州今天的天气怎么样，顺便说说今天适不适合开窗透气？",
       "ambientSnrAtStartDb": 99,
       "ambientSnrAtEndDb": 99,
       "measuredEffectiveSnrDb": null,
-      "userAudioStartOffsetMs": 36900,
-      "userAudioEndOffsetMs": 41600,
-      "speechStartedOffsetMs": 37400,
-      "speechStoppedOffsetMs": 42600,
-      "firstAiAudioOffsetMs": 43400,
+      "userAudioStartOffsetMs": 37700,
+      "userAudioEndOffsetMs": 43200,
+      "speechStartedOffsetMs": 38200,
+      "speechStoppedOffsetMs": 44100,
+      "firstAiAudioOffsetMs": 45000,
       "firstAiAudioLatencyMs": 1800,
-      "responseDoneOffsetMs": 45800,
-      "userTranscript": "听起来不错。 那你们今天下午3点还有空位可以预约现场体验吗？",
+      "responseDoneOffsetMs": 48800,
+      "userTranscript": "帮我查一下苏州今天的天气怎么样？ 顺便说说今天适不适合开窗透气。",
       "userTranscriptParts": [
-        "听起来不错。",
-        "那你们今天下午3点还有空位可以预约现场体验吗？"
+        "帮我查一下苏州今天的天气怎么样？",
+        "顺便说说今天适不适合开窗透气。"
       ],
-      "assistantTranscript": "好的，我来查一下下午三点的体验席位情况，稍等我一下。 下午三点已经约满了，暂时没有空位。建议你预约 15:30 或 16:00，这两个时段还有机会。你想订哪个？我可以帮你登记。",
+      "assistantTranscript": "好的，我来查一下苏州今天的天气，再帮你判断是否适合开窗。 苏州今天是多云转晴，当前大约 21 度，全天 17 到 24 度，东南风 2 级，空气质量优（AQI 46）。\n\n很适合开窗透气，尤其在城市道路低速行驶时可以小幅开窗。如果车速较高或外界噪音、灰尘多，建议只开一小条缝或改用内循环。",
       "normalizedCer": 0,
       "keywordRecall": 1,
       "matchedKeywords": [
-        "下午三点",
-        "空位",
-        "预约",
-        "体验"
+        "苏州",
+        "天气",
+        "开窗"
       ],
       "missedKeywords": [],
       "bystanderLeakedKeywords": [],
       "toolCalls": [
         {
           "turnIndex": 2,
-          "callId": "call_goGQIMJrjHjSYSvx",
-          "name": "check_demo_slot",
-          "argumentsJson": "{\"time_slot\":\"15:00\"}",
-          "outputJson": "{\"ok\":true,\"requested_slot\":\"15:00\",\"available\":false,\"remaining_seats\":0,\"alternative_slots\":[\"15:30\",\"16:00\"],\"note\":\"15:00 席位已约满，建议预约 15:30 或 16:00。\"}",
-          "offsetMs": 43200
+          "callId": "call_O7byFibK7Tnphp8q",
+          "name": "get_weather_forecast",
+          "argumentsJson": "{\"city\":\"苏州\",\"timeframe\":\"今天\"}",
+          "outputJson": "{\"ok\":true,\"city\":\"苏州\",\"timeframe\":\"今天\",\"condition\":\"多云转晴\",\"temperature_c\":{\"low\":17,\"high\":24,\"current\":21},\"wind\":\"东南风 2 级，微风舒适\",\"aqi\":46,\"aqi_level\":\"优\",\"cabin_tip\":\"气温宜人且空气质量优良，城市道路低速行驶时非常适合小幅开窗透气。\"}",
+          "offsetMs": 44900
         }
       ],
       "toolChecksPassed": 1,
@@ -383,36 +484,109 @@
     },
     {
       "turnIndex": 3,
-      "primaryAssetId": "primary_S1_exhibition_human_15db_t3",
-      "referenceText": "好的，那帮我预约今天下午三点半的体验席位，我姓陈，手机号幺三八零零幺三八零零零。",
+      "primaryAssetId": "primary_S0_clean_baseline_t3",
+      "referenceText": "那把主驾驶车窗打开百分之三十，再帮我播放轻音乐歌单，音量调到百分之四十。",
       "ambientSnrAtStartDb": 99,
       "ambientSnrAtEndDb": 99,
       "measuredEffectiveSnrDb": null,
-      "userAudioStartOffsetMs": 62200,
-      "userAudioEndOffsetMs": 69700,
-      "speechStartedOffsetMs": 62800,
-      "speechStoppedOffsetMs": 70600,
-      "firstAiAudioOffsetMs": 72200,
-      "firstAiAudioLatencyMs": 2500,
-      "responseDoneOffsetMs": 73900,
-      "userTranscript": "好的。 那帮我预约今天下午3点半的体验席位。我姓陈。手机号，13800138000。",
+      "userAudioStartOffsetMs": 74200,
+      "userAudioEndOffsetMs": 80500,
+      "speechStartedOffsetMs": 74700,
+      "speechStoppedOffsetMs": 81400,
+      "firstAiAudioOffsetMs": 82500,
+      "firstAiAudioLatencyMs": 2000,
+      "responseDoneOffsetMs": 84100,
+      "userTranscript": "那把主驾驶车窗打开30%。再帮我播放轻音乐歌单。音量调到40%。",
       "userTranscriptParts": [
-        "好的。",
-        "那帮我预约今天下午3点半的体验席位。我姓陈。手机号，13800138000。"
+        "那把主驾驶车窗打开30%。再帮我播放轻音乐歌单。音量调到40%。"
       ],
-      "assistantTranscript": "好的，我可以帮你预约 15:30。手机号码是 13800138000，对吗？\n\n另外我需要确认一下称呼：你希望登记为“陈先生”、“陈女士”还是只写“陈”？确认后我就提交预约。",
+      "assistantTranscript": "好的，我来同时处理车窗和音乐的设置，请稍等一下。 主驾驶车窗已打开到 30%。轻音乐歌单已开始播放，音量设置为 40%。",
       "normalizedCer": 0,
       "keywordRecall": 1,
       "matchedKeywords": [
-        "三点半",
-        "陈",
-        "13800138000"
+        "车窗",
+        "30%",
+        "轻音乐",
+        "40%"
       ],
       "missedKeywords": [],
       "bystanderLeakedKeywords": [],
-      "toolCalls": [],
-      "toolChecksPassed": 0,
-      "toolChecksTotal": 1,
+      "toolCalls": [
+        {
+          "turnIndex": 3,
+          "callId": "call_7I2Ii8p2RLxYGdEH",
+          "name": "control_window",
+          "argumentsJson": "{\"position\": \"driver\", \"open_percent\": 30}",
+          "outputJson": "{\"ok\":true,\"position\":\"driver\",\"open_percent\":30}",
+          "offsetMs": 82500
+        },
+        {
+          "turnIndex": 3,
+          "callId": "call_CtnUERA0XrfXvPxp",
+          "name": "play_music",
+          "argumentsJson": "{\"query\": \"轻音乐歌单\", \"volume_percent\": 40}",
+          "outputJson": "{\"ok\":true,\"now_playing\":\"轻音乐歌单\",\"volume_percent\":40,\"state\":\"playing\"}",
+          "offsetMs": 82500
+        }
+      ],
+      "toolChecksPassed": 2,
+      "toolChecksTotal": 2,
+      "eouPauseWindowsChecked": 0,
+      "eouPrematureCutIn": false,
+      "isTrueBargeIn": false,
+      "trueBargeInSucceeded": false,
+      "bargeInStopLatencyMs": null
+    },
+    {
+      "turnIndex": 4,
+      "primaryAssetId": "primary_S0_clean_baseline_t4",
+      "referenceText": "高速行驶时电量低于百分之二十怎么省电比较稳妥？再帮我查一下附近五公里内的快充站。",
+      "ambientSnrAtStartDb": 99,
+      "ambientSnrAtEndDb": 99,
+      "measuredEffectiveSnrDb": null,
+      "userAudioStartOffsetMs": 97100,
+      "userAudioEndOffsetMs": 104000,
+      "speechStartedOffsetMs": 97600,
+      "speechStoppedOffsetMs": 105000,
+      "firstAiAudioOffsetMs": 106600,
+      "firstAiAudioLatencyMs": 2600,
+      "responseDoneOffsetMs": 112400,
+      "userTranscript": "高速行驶时电量低于20%，怎么省电比较稳妥？ 再帮我查一下附近五公里内的快充站。",
+      "userTranscriptParts": [
+        "高速行驶时电量低于20%，怎么省电比较稳妥？",
+        "再帮我查一下附近五公里内的快充站。"
+      ],
+      "assistantTranscript": "好的，我来查 好的，我先查一下低电量时的节能建议，同时帮你检索附近 5 公里内的快充站。 在高速上电量低于 20%时，建议把车速尽量稳定在大约 95 到 105 公里/小时，开启节能模式，动能回收调到标准或高档，避免急加速和频繁变道。空调尽量用自动的经济模式，并提前规划好下一个补能点，尽量别把电量用到低于 10%。另外，导航到补能站后，车辆通常会自动进行电池预热，能提升直流快充效率。\n\n附近 5 公里内有两处快充站：金鸡湖超充中心，约 1.8 公里，空闲 6 把枪，最高 250 kW；阳澄湖东服务区快充站，约 3.4 公里，空闲 4 把枪，最高 180 kW。需要我直接给你设为导航吗？",
+      "normalizedCer": 0,
+      "keywordRecall": 1,
+      "matchedKeywords": [
+        "高速",
+        "20%",
+        "省电",
+        "快充站"
+      ],
+      "missedKeywords": [],
+      "bystanderLeakedKeywords": [],
+      "toolCalls": [
+        {
+          "turnIndex": 4,
+          "callId": "call_GQJ6f134tq0Z2hp5",
+          "name": "query_vehicle_guide",
+          "argumentsJson": "{\"topic\": \"高速行驶电量低于20%时的节能与安全建议\"}",
+          "outputJson": "{\"ok\":true,\"topic\":\"高速行驶电量低于20%时的节能与安全建议\",\"recommendations\":[\"将高速巡航车速稳定控制在 95~105 km/h 左右，可明显降低风阻电耗\",\"开启节能模式并将动能回收调至标准或高档，减少急加速与频繁变道\",\"合理使用空调自动经济模式，提前规划下个服务区或高速出口附近补能，尽量避免电量低于 10%\"],\"battery_tip\":\"导航选择补能站点后，车辆可自动触发电池预热以提升直流补能效率。\"}",
+          "offsetMs": 106600
+        },
+        {
+          "turnIndex": 4,
+          "callId": "call_WSmNA0BPouA3Yzou",
+          "name": "search_poi",
+          "argumentsJson": "{\"query\": \"快充站\", \"radius_km\": 5}",
+          "outputJson": "{\"ok\":true,\"query\":\"快充站\",\"radius_km\":5,\"results\":[{\"name\":\"金鸡湖超充中心\",\"distance_km\":1.8,\"idle_guns\":6,\"max_power_kw\":250,\"rate\":\"1.15元/度\"},{\"name\":\"阳澄湖东服务区快充站\",\"distance_km\":3.4,\"idle_guns\":4,\"max_power_kw\":180,\"rate\":\"1.28元/度\"}]}",
+          "offsetMs": 106600
+        }
+      ],
+      "toolChecksPassed": 2,
+      "toolChecksTotal": 2,
       "eouPauseWindowsChecked": 0,
       "eouPrematureCutIn": false,
       "isTrueBargeIn": false,
@@ -432,25 +606,25 @@
     "passed": true
   },
   "usage": {
-    "textInput": 348,
-    "cachedTextInput": 5120,
-    "audioInput": 275,
-    "cachedAudioInput": 320,
-    "textOutput": 410,
-    "audioOutput": 1279,
-    "responsesWithUsage": 5
+    "textInput": 2519,
+    "cachedTextInput": 13952,
+    "audioInput": 470,
+    "cachedAudioInput": 1280,
+    "textOutput": 806,
+    "audioOutput": 2455,
+    "responsesWithUsage": 9
   },
   "cost": {
     "model": "gpt-realtime-2.1",
-    "textInputUsd": 0.001392,
-    "cachedTextInputUsd": 0.0020480000000000003,
-    "audioInputUsd": 0.0088,
-    "cachedAudioInputUsd": 0.00012800000000000002,
-    "textOutputUsd": 0.00656,
-    "audioOutputUsd": 0.081856,
-    "totalUsd": 0.100784,
-    "durationMs": 92900,
-    "usdPerMin": 0.065091926803014
+    "textInputUsd": 0.010076,
+    "cachedTextInputUsd": 0.0055808,
+    "audioInputUsd": 0.01504,
+    "cachedAudioInputUsd": 0.0005120000000000001,
+    "textOutputUsd": 0.012896,
+    "audioOutputUsd": 0.15712,
+    "totalUsd": 0.2012248,
+    "durationMs": 162900,
+    "usdPerMin": 0.07411594843462248
   },
   "evaluation": {
     "avgCer": 0,
@@ -469,10 +643,10 @@
     "trueBargeInTotal": 0,
     "eouPrematureCutInCount": 0,
     "eouPauseWindowsTotal": 0,
-    "toolChecksPassed": 2,
-    "toolChecksTotal": 3,
-    "toolAccuracy": 0.6667,
-    "medianFirstAiAudioLatencyMs": 2000,
+    "toolChecksPassed": 7,
+    "toolChecksTotal": 7,
+    "toolAccuracy": 1,
+    "medianFirstAiAudioLatencyMs": 2050,
     "medianBargeInStopLatencyMs": null
   },
   "artifacts": {

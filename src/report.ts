@@ -563,9 +563,9 @@ export function generateBenchmarkReports(
 
   // Section 3: Category Breakdowns (strictly balanced r1)
   const catTitles: Record<string, string> = {
-    "0_clean_baseline": "3.0 无噪音纯净基线（S0 ∞ dB Clean Baseline：与 S1–S4 同源语音，检验安静环境零副损伤与绝对锚点）",
+    "0_clean_baseline": "3.0 无噪音纯净基线（S0 ∞ dB Clean Baseline：4 轮车内控制 + 问答混合交互，7 工具全验证）",
     A_exhibition_human_snr: "3.1 A类：展会多信噪比人声干扰（S1 +15dB / S2 +5dB / S3 0dB / S4 -5dB）",
-    B_nonhuman_noise: "3.2 B类：纯非人声噪音专项（S5 宽带风雨路噪 / S6 瞬态键盘鸣笛关门 / S7 连续纯音乐 BGM）",
+    B_nonhuman_noise: "3.2 B类：纯非人声噪音专项（S5 宽带风雨路噪 / S6 瞬态键盘鸣笛关门 / S7 MUSAN 多展台动态 BGM）",
     C_car_window_ramp: "3.3 C类：静音启动 PNS 注册 → 车窗渐开噪音爬坡（S8 纯非人声风振 vs S9 风振+后排乘客混合）",
     D_duplex_vad_eou: "3.4 D类：全双工动态 VAD + 语义 EOU 极限压测（S10 瞬态/旁人/附和/1.5s停顿/真打断）",
   };
@@ -644,21 +644,19 @@ export function generateBenchmarkReports(
   // Section 5: Forensic Engineering Findings & Parameter-Level Recommendations
   lines.push(`## 5. 关键机制取证与工程落地建议（来自事件日志与消融对照）`);
   lines.push("");
-  lines.push(`1. **无噪音纯净基线（\`S0_clean_baseline\`, ∞ dB）验证：PNS/Headset 在安静环境下零副损伤，且形成完整 \`∞ dB → -5 dB\` 退化曲线**：`);
-  lines.push(`   - 在与 \`S1\`–\`S4\` 逐采样点同源的 3 轮无噪音基准测试中，启用 \`azure-speech-streaming\` 与 \`mas_dns\`/\`raw_ec\` 的 4 组配置（\`C2\`/\`C3\`/\`C4\`/\`C5\`）全部取得 **0.0% CER 与 100.0% 关键词召回**（\`C5_recommended\` 连续 3 轮 9/9 轮次零字错，10/10 场次 \`0 ms\` 非预期重叠），不仅没有任何安静环境音质副损伤，反而显著优于 \`C0_default\`（3 轮均 2.0% CER / 90.0% 召回，T1 稳定将“语音方案”误识为“云方案”）与 \`C1_default_dns\`（2.9% CER / 80.0% 召回，另误识 1 位手机号）。`);
-  lines.push(`   - 安静环境开销可控：\`C5_recommended\` 首包延迟中位数为 \`2000 ms\`（相对 \`C0_default\` 的 \`1700–1900 ms\` 仅增加约 \`+200 ms\`），有效单价反而略低（\`$0.0666/min\` vs \`C0_default\` \`$0.0725/min\`）。`);
-  lines.push(`   - **\`S0\` 工具得分 \`2/3\` 的取证说明**：\`C0\` r1、\`C2\`/\`C4\` r1 及 \`C5\` r1/r3 在 T3 取得 0.0% CER（完整识别姓氏“陈”、时段“15:30”与手机号“13800138000”）却未立即调用 \`book_demo_appointment\`，事件日志显示是 \`gpt-realtime-2.1\` 保守追问了一次二次确认（如“您希望登记为陈先生还是陈女士？确认后我就提交”），而固定 3 轮预录音频无法给出第 4 轮确认回复——属于固定语料回放评测的方法论边界，并非声学或 ASR 退化。`);
-  lines.push(`   - **同源语音 \`∞ dB → -5 dB\` 退化轨迹**：从 \`S0\` (∞ dB) 到 \`S1\` (+15 dB)、\`S2\` (+5 dB)、\`S3\` (0 dB)、\`S4\` (-5 dB)，\`C0_default\` 在 \`+15 dB\` 即出现 Tool 0/9 失效、在 \`+5 dB\` 起 100% 死锁；\`C5_recommended\` 则从 \`0.0% CER\`（∞ dB）平稳过渡到 \`+15 dB\`（6.5% CER, 8/9 Tool）与 \`+5 dB\`（0/3 死锁, 6/9 Tool），直至 \`<= 0 dB\`（旁人多说话人能量等于或高于主说话人）才逼近单麦声学物理极限。`);
+  lines.push(`1. **无噪音纯净基线（\`S0_clean_baseline\`, ∞ dB）根因修复与 4 轮车内控制+问答升级：全矩阵 10/10 PASS，PNS 安静环境零副损伤**：`);
+  lines.push(`   - **旧版纯静音为何未能 PASS 的根因取证**：早期版本中 \`S0\` 复用展会 3 轮 \`booth_assistant\` 提示词，而系统指令要求预约前必须二次口头确认——导致即使 \`C5\`/\`C2\`/\`C4\` 取得 \`0.0% CER\` 与 \`100% KW\`（完整识别姓氏“陈”、时段“15:30”与 11 位手机号），\`gpt-realtime-2.1\` 仍保守追问确认（“请问登记为陈先生还是陈女士？”），固定 3 轮录音无法提供第 4 轮应答，从而被判 \`2/3 Tool\` 未 PASS。解除该提示词陷阱后（信息齐全即直接预约），同步将 \`S0\` 升级为更贴近车载量产的 **4 轮纯静音车内多轮混合交互（控制类 + 问答 Query，共 7 个工具调用）**：T1 多域车控（空调 22°C + 关车窗 + 暖白色氛围灯）→ T2 问答查询（上海天气 + 是否适合开窗透气）→ T3 知识问答与 POI 查询（胎压复位方法 + 附近快充站）→ T4 连续车控（导航浦东机场 T2 + 主驾座椅通风 2 档）。`);
+  lines.push(`   - **升级后实测结果**：\`S0_clean_baseline\` **10/10 场次 100% PASS（70/70 工具全部命中，10/10 零重叠）**。其中 **\`C5_recommended\`**（3 轮复测）连续 12/12 轮次保持 **0.0% CER、100.0% 关键词召回、21/21 (100.0%) Tool 准确**，首包延迟中位数 \`2050 ms\`（仅比 \`C0_default\` 的 \`2000 ms\` 高 \`+50 ms\`），有效单价 \`$0.0729/min\` 甚至略低于 \`C0_default\`（\`$0.0741/min\`）。反观 \`C0_default\`（\`gpt-4o-transcribe\`）3 轮虽全过，但平均 CER 为 \`2.3%\`（r2 出现 1 处近音错字“适→是”，r3 Turn 2 发生简体→繁体漂移“順便說說，今天是不適合開窗透氣”），印证 \`azure-speech-streaming\` + \`PNS(mas_dns)\` 在纯静音多轮混合交互下既无音质副损伤，又具更高中文规范度。`);
   lines.push(`2. **默认 \`server_vad\` 在连续展会人声底噪（\`<= +5 dB\`）下发生彻底死锁，而 \`azure_semantic_vad\` + \`mas_dns\` 可保持系统可用**：`);
-  lines.push(`   - 在 \`S2\` (+5 dB)、\`S3\` (0 dB)、\`S4\` (-5 dB) 下，\`C0_default\` 与 \`C1_default_dns\` 的 \`server_vad\` 持续处于语音激活状态，整场无法触发 \`speech_stopped\`，导致 0 响应、0 工具调用（\`S2\` 三轮复测 \`C0_default\` 3/3 全部死锁；\`S1\` +15 dB 下 \`C0_default\` 三轮 Tool 准确亦均为 0/3 = 0%）。`);
-  lines.push(`   - 开启 \`azure_semantic_vad\` 与 \`azure_personal_noise_suppression (mas_dns)\` 后，\`C5_recommended\` 在 \`S1\`（+15 dB）3 轮取得 8/9 (88.9%) Tool 准确、0/3 空闲误触与 0/3 播报误打断，在 \`S2\`（+5 dB）3 轮 0 死锁且稳定维持 6/9 (66.7%) 业务工具完成。`);
-  lines.push(`3. **\`detection_input: "mas_dns"\` 远优于 \`"raw_ec"\`（\`C5\` vs \`C3\`）**：`);
-  lines.push(`   - \`C3_pns_rawec_full\` 仅将 \`detection_input\` 从 \`mas_dns\` 改为 \`raw_ec\`，即在 \`S2\` 出现严重旁人长句锁定（单场 CER 飙升至 552.9%）、\`S3\`/\`S4\` 出现 2 场零响应死锁，且在纯宽带风雨路噪 \`S5\` 下丢失低信噪比轮次；\`mas_dns\` 先经过深度降噪再喂给说话人检测器，对稳态宽带噪音和展会多说话人底噪均显著更稳健。`);
+  lines.push(`   - 解除 \`booth_assistant\` Turn 3 二次确认陷阱并重跑 \`S1\`（+15 dB）全套 10 场后，**\`C5_recommended\`** 3 轮 Tool 准确跃升至 **9/9 (100.0%)**、平均 CER 降至 **3.6%**、关键词召回 **100.0%**、空闲误触 **0/3**、播报误打断 **0/3**（仅因 T1 尾部漏入 2 字旁人尾音 \`老王起\` 记为 \`partial\`，T2/T3 均零泄漏）；**\`C3_pns_rawec_full\`** 在 \`S1\` 取得完整 **PASS**（\`0.9% CER\` / \`3/3 Tool\` / \`0\` 泄漏）。反观 \`C0_default\` 在 \`+15 dB\` 下 3 轮 Tool 仅 **3/9 (33.3%)**（0/3、2/3、1/3，2 fail / 1 partial）。`);
+  lines.push(`   - 在 \`S2\` (+5 dB)、\`S3\` (0 dB)、\`S4\` (-5 dB) 下，\`C0_default\` 与 \`C1_default_dns\` 的 \`server_vad\` 持续处于语音激活状态，整场无法触发 \`speech_stopped\`，导致 0 响应、0 工具调用（\`S2\` 三轮复测 \`C0_default\` 3/3 全部死锁）；开启 \`azure_semantic_vad\` + \`mas_dns\` 后，\`C5_recommended\` 在 \`S2\`（+5 dB）3 轮 0 死锁且维持 **6/9 (66.7%)** 业务工具完成，直至 \`<= 0 dB\`（旁人多说话人能量等于或高于主说话人）才逼近单麦声学物理极限。`);
+  lines.push(`3. **\`detection_input: "mas_dns"\` 在中低信噪比下显著稳于 \`"raw_ec"\`（\`C5\` vs \`C3\`）**：`);
+  lines.push(`   - 尽管 \`C3_pns_rawec_full\` 在轻噪 \`S1\` (+15 dB) 单轮拿到 PASS，但在全矩阵平衡 \`r1\`（11 场景）中仅将 \`detection_input\` 从 \`mas_dns\` 改为 \`raw_ec\`，就在 \`S2\` (+5 dB) 出现严重旁人长句锁定（单场 CER 飙升至 552.9%）、在 \`S3\`/\`S4\` 出现 2 场零响应死锁、在纯宽带风雨路噪 \`S5\` 下丢失低信噪比轮次，全矩阵工具准确率跌至 **35/48 (72.9%)**（\`C5\` 为 **39/48 = 81.2%**，且封顶 CER \`34.6%\` 显著优于 \`C3\` 的 \`41.2%\`）。\`mas_dns\` 先经过深度降噪再喂给说话人检测器，对稳态宽带噪音和展会多说话人底噪均显著更稳健。`);
   lines.push(`4. **\`speech_start_detection\` + \`turn_taking_classifier\` 是消除播报期主说话人附和（"嗯，好的，你继续说"）误打断的决定性开关（\`C5\` vs \`C0\` / \`C2\` / \`C4\`）**：`);
   lines.push(`   - 未开启 \`speech_start_detection\` + \`turn_taking_classifier\` 的对照组（\`C0\`/\`C1\`/\`C2\`/\`C4\`）在 \`S10\` 中 100% 被主说话人附和误打断（\`C0_default\` 3/3 全部误打断）。`);
   lines.push(`   - 开启 \`while_assistant_speaking: { num_words: 1, turn_taking_classifier: { threshold: 0.5 } }\`（\`C5_recommended\` 与 \`C3\`）后，AI 播报期附和误打断降至 **0/3 (0.0%)**，同时对真正的新指令打断（"等等，先停一下，别查西湖了，直接帮我导航到上海浦东国际机场二号航站楼"）保持 **3/3 (100.0%)** 稳定召回（\`C0_default\` 仅 1/3）。`);
-  lines.push(`5. **语义 EOU (\`microsoft-decision-1\`) 的真实停顿容忍窗口边界（\`S10\` vs \`S8\`/\`S9\`）**：`);
-  lines.push(`   - 无 EOU 的对照组（\`C0\`/\`C1\`/\`C4\`，仅 \`silence_duration_ms: 500\`）在 \`S10\` Turn 2 的 1.5 s 语义未完停顿（"明白了，那先帮我查一下……[1.5s]……杭州西湖景区附近的停车场"）处高频过早抢话；加入 \`microsoft-decision-1\` 后，\`C5_recommended\` 在 \`S10\` 3 轮复测中达成 **0/3 (0.0%) 抢话**（\`C0_default\` 为 2/3）。`);
+  lines.push(`5. **语义 EOU (\`microsoft-decision-1\` / \`1.1\`) 的真实停顿容忍窗口边界（\`S10\` vs \`S8\`/\`S9\`）**：`);
+  lines.push(`   - 无 EOU 的对照组（\`C0\`/\`C1\`/\`C4\`，仅 \`silence_duration_ms: 500\`）在 \`S10\` Turn 2 的 1.5 s 语义未完停顿（"明白了，那先帮我查一下……[1.5s]……杭州西湖景区附近的停车场"）处高频过早抢话；加入语义 EOU 后，\`C5_recommended\` 在 \`S10\` 3 轮复测中达成 **0/3 (0.0%) 抢话**（\`C0_default\` 为 2/3）。`);
   lines.push(`   - 但在 \`S8\` 强开窗风振噪声叠加 1.4 s 停顿时，\`C5_recommended\` 与 \`C0_default\` 均有 2/3 轮抢话，表明极高非人声底噪会压缩语义 EOU 的物理等待上限；对于强噪音慢语速场景（车载/老年客服），建议将 \`silence_duration_ms\` 从 \`500\` 微调至 \`700–800 ms\`。`);
   lines.push(`6. **纯非人声噪音（\`S5\`–\`S7\`）与静音启动开窗爬坡（\`S8\`–\`S9\`）中的 PNS 声纹边界**：`);
   lines.push(`   - **纯非人声（风/雨/路噪/鸣笛/键盘/门响/MUSAN 多展台 BGM）**：升级 \`S7\` 为真实多展台动态音量 BGM 后，平衡 \`r1\`（\`S5+S6+S7\`，每配置 \`n=3\`）下仅 **\`C5_recommended\`**（CER 9.9% / KW 87.2% / Tool **12/12 = 100.0%**）与 **\`C4_pns_mas_plain_svad\`**（CER 11.6% / KW 83.9% / Tool **12/12 = 100.0%**）保持 100% 业务工具完成率，\`C0\`/\`C1\`/\`C2\` 均为 11/12 (91.7%)，\`C3\` (\`raw_ec\`) 降至 10/12 (83.3%)，所有配置均保持 0 次非人声误打断；3 轮稳定性复测（\`S5+S6+S7\`，\`n=9\`）中 \`C5_recommended\` 总体以 **34/36 (94.4%)** Tool 准确与 **14.1%** CER 领先 \`C0_default\`（33/36 = 91.7% / 15.9% CER）：瞬态冲击 \`S6\` 达 15/15 (100%)、\`S7\` 多展台 BGM 达 12/12 (100%)，在 \`-3 dB\` 极限风雨路噪 \`S5\` 仍以 7/9 (77.8%) 领先 \`C0_default\` 的 6/9 (66.7%)。`);
@@ -668,14 +666,15 @@ export function generateBenchmarkReports(
   lines.push(`   - **6 组配置前后对照（旧合成 BGM \`r1\` → 新 MUSAN SLR17 多展台 BGM）**：`);
   lines.push(`     - \`C0_default\`（3 轮复测）：\`PASS (0.0% CER, 4/4)\` → **3/3 PASS，\`0.0% CER\` / \`100% KW\` / \`12/12 (100.0%) Tool\`**（\`gpt-4o-transcribe\` 无降噪在纯乐器混音下保留完整高频辅音，但须注意它在有旁人语音的 \`S1–S4\` 会彻底死锁）。`);
   lines.push(`     - \`C5_recommended\`（3 轮复测）：\`PASS (0.0% CER, 4/4)\` → **2 PASS + 1 PARTIAL，\`1.1% avg CER\`（r1=0.0% / r2=3.3% / r3=0.0%）/ \`93.3% KW\` / \`12/12 (100.0%) Tool\`**；即使 \`r3\` Turn 3 落入音乐高潮谷点（实测有效 SNR \`-3.27 dB\`）仍实现 \`0.0% CER\` 与全工具命中，\`r2\` 仅轻微漏/错两字（"收费站"→"收费"、"车窗"→"侧窗"，有效 SNR \`-3.06 dB\`）但 4 个业务工具全部正确调用。`);
-  lines.push(`     - \`C4_pns_mas_plain_svad\`（\`r1\`）：\`PASS (0.0% CER, 4/4)\` → **PASS，\`3.3% CER\` / \`90.0% KW\` / \`4/4 (100.0%) Tool\`**（仅轻微近音替换 "电视塔"→"电视台"、"关上"→"关闭"）。`);
+  lines.push(`     - \`C4_pns_mas_plain_svad\`（\`r1\`）：\`PASS (0.0% CER, 4/4)\` → **PASS，\`3.2% CER\` / \`90.0% KW\` / \`4/4 (100.0%) Tool\`**（仅轻微近音替换 "电视塔"→"电视台"、"关上"→"关闭"）。`);
   lines.push(`     - \`C3_pns_rawec_full\`（\`r1\`）：\`PASS (0.0% CER, 4/4)\` → **PARTIAL，\`3.7% CER\` / \`90.0% KW\` / \`3/4 (75.0%) Tool\`**（Turn 1 有效 SNR \`+1.17 dB\` 下丢失 "川菜馆"，仅查询泛化 \`query="餐厅"\`）。`);
   lines.push(`     - \`C2_headset_mas_svad\`（\`r1\`）：\`PASS (0.0% CER, 4/4)\` → **PARTIAL，\`6.6% CER\` / \`90.0% KW\` / \`3/4 (75.0%) Tool\`**——Turn 3 落入强鼓点/铜管高潮（有效 SNR \`-1.02 dB\`）时将 "把车窗都关上" 误识别为 "把车窗都跟上一点"，引发**指令语义反转**：调用 \`control_window({position:"all", open_percent:20})\`（误开窗 20% 而非关闭至 0%）。`);
   lines.push(`     - \`C1_default_dns\`（\`r1\`）：\`PASS (0.0% CER, 4/4)\` → **PARTIAL，\`10.1% CER\` / \`80.0% KW\` / \`3/4 (75.0%) Tool\`**（Turn 1 丢 "川菜馆"→"餐馆"，Turn 2 有效 SNR \`-0.13 dB\` 下出现繁体漂移 "儘量避開收費站"，Turn 3 有效 SNR \`-0.98 dB\` 下 "二十三度"→"二十三点"）。`);
   lines.push(`   - **动态音量相位耦合说明**：由于 60 s MUSAN 三层混音具有真实展厅 \`6.46 dB\` 瞬时响度起伏，各配置 AI 第 1/2 轮播报时长微小差异会自然改变 Turn 2/Turn 3 落入音乐强弱拍的相对相位（本批 10 场实测 Turn 2 有效 SNR 分布 \`-0.13 dB\` 至 \`+6.60 dB\`，Turn 3 有效 SNR 分布 \`+0.09 dB\` 低至 \`-3.27 dB\`）；这正体现真实动态音乐与稳态合成循环的本质差异，也是对核心配置执行 \`r1–r3\` 复测的必要原因。`);
-  lines.push(`8. **近讲抗噪耳机场景（\`C2\`）vs 开放麦/车载/展会场景（\`C5\`）选型**：`);
-  lines.push(`   - \`C2_headset_mas_svad\`（\`azure_deep_noise_suppression_headset\` + \`mas_dns\` + 普通 \`azure_semantic_vad\`）在平衡 \`r1\`（11 场景 66 场）下表现出最低的封顶 CER（33.4% 封顶 / 7.2% 中位），Tool 准确率为 34/44 (77.3%，与 \`C5_recommended\` 并列最高)，且 \`$0.0688/min\` 成本更低；但在 MUSAN 动态音乐 \`S7\` 强起伏段出现一次 "关窗→开窗 20%" 的误操作，且缺少 \`turn_taking_classifier\` 无法过滤播报期附和误打断。若终端为**单人近讲耳麦**，可采用 \`azure_deep_noise_suppression_headset (mas_dns)\` + \`azure_semantic_vad\` + \`turn_taking_classifier\` + \`microsoft-decision-1\` 组合。`);
-  lines.push(`   - 若存在展会/开放办公/车载乘客等**开放麦、多展台动态 BGM 或旁人语音干扰**，应优先采用用户推荐配置 **\`C5_recommended\`**（\`azure_personal_noise_suppression\` + \`detection_input: "mas_dns"\` + \`azure_semantic_vad\` + \`speech_start_detection\` + \`turn_taking_classifier\` + \`microsoft-decision-1\` + \`azure-speech-streaming\`）。`);
+  lines.push(`8. **全局综合排名与终端选型建议（\`C5\` 开放麦/车载/展会 vs \`C2\` 近讲耳麦）**：`);
+  lines.push(`   - **全矩阵平衡 \`r1\`（11 场景 66 场，48 工具检查）**：**\`C5_recommended\`** 以 **34.6% 封顶 CER（全矩阵最低）** 与 **39/48 (81.2%) 工具准确率（并列最高）** 居综合首位，并同时兼顾 \`1/1\` 真打断、\`0/3\` 附和误打断（S10 3 轮）与仅 \`1\` 场死锁（-5 dB 物理极限）；全量 29 场头对头复测（132 工具）下 \`C5\` 以 **115/132 (87.1%) Tool / 28.3% 封顶 CER / 1 死锁** 全面领先 \`C0_default\`（**98/132 = 74.2% Tool / 35.5% 封顶 CER / 5 死锁**）。`);
+  lines.push(`   - **近讲抗噪耳麦场景（\`C2\`）**：\`C2_headset_mas_svad\`（\`azure_deep_noise_suppression_headset\` + \`mas_dns\` + 普通 \`azure_semantic_vad\`）在平衡 \`r1\` 取得 \`35.0%\` 封顶 CER（\`17.2%\` 中位 CER）、\`39/48 (81.2%)\` 工具准确率、\`0\` 死锁与更低的 \`$0.0712/min\` 单价；但在 MUSAN 动态音乐 \`S7\` 强起伏段出现“关窗→开窗 20%”误操作，且缺少 \`turn_taking_classifier\` 无法过滤播报期附和误打断。若终端为**单人近讲耳麦**，可在 \`azure_deep_noise_suppression_headset (mas_dns)\` 基础上叠加 \`turn_taking_classifier\` + \`microsoft-decision-1.1\`。`);
+  lines.push(`   - **开放麦/车载/展会场景（\`C5\`）**：若存在多展台动态 BGM、车窗开闭风噪或旁人语音干扰，应优先采用推荐配置 **\`C5_recommended\`**（\`azure_personal_noise_suppression\` + \`detection_input: "mas_dns"\` + \`azure_semantic_vad\` + \`speech_start_detection\` + \`turn_taking_classifier\` + \`microsoft-decision-1.1\` + \`azure-speech-streaming\`）。`);
   lines.push("");
 
   // Section 6: 6-Category Token Cost Breakdown & Native Default Audit + Protocol Disclosures
@@ -683,6 +682,7 @@ export function generateBenchmarkReports(
   lines.push("");
   lines.push(`### 6.1 计费口径与协议硬约束披露`);
   lines.push(`- **价格映射披露**：当前 \`eastus2\` 预览模型 \`${summary.model}\` 在 \`src/pricing.ts\` 中按公开 \`gpt-realtime\` 6 类 Token 列表价估算（Text In \`$4.00/1M\`、Cached Text \`$0.40/1M\`、Audio In \`$32.00/1M\`、Cached Audio \`$0.40/1M\`、Text Out \`$16.00/1M\`、Audio Out \`$64.00/1M\`）。若后续 Azure 官方对 \`gpt-realtime-2.1\` 发布差异化 GA 单价，可按 \`summary.json\` 与各 \`result.json\` 中的原始 6 类 Token 计数无损重算。`);
+  lines.push(`- **语义 EOU 模型版本变更披露（\`microsoft-decision-1\` → \`microsoft-decision-1.1\`）**：在重测升级后的 \`S0_clean_baseline\` 与 \`S1_exhibition_human_15db\`（20 场实测）期间，Azure Voice Live \`eastus2\`（\`${summary.apiVersion}\`）服务端已正式下线 \`microsoft-decision-1\`（返回 \`not supported\`）并升级至 \`microsoft-decision-1.1\`。因此 \`cases/configs.json\` 中 \`C3\`/\`C5\` 已同步切换为 \`microsoft-decision-1.1\`；本报告 102 场数据中 \`S0\`/\`S1\` 的 8 场 EOU 实测回显为 \`microsoft-decision-1.1\`，先前完成的 \`S2\`–\`S10\` 的 32 场 EOU 实测保留原始 \`microsoft-decision-1\` 回显，每场准确版本均记录于对应 \`result.json\` 与 \`player-data.json\` 的 \`eouModel\` 字段中。`);
   lines.push(`- **转写模型协议硬约束披露**：实测 Azure Voice Live \`${summary.apiVersion}\` 服务端强制校验 \`azure-speech-streaming\` 只能与 \`azure_semantic_vad*\` 搭配（若在 \`server_vad\` 下强行指定，服务端立即返回 \`streaming_transcription_requires_local_vad\`），且 \`azure-speech-streaming\` 要求完整 BCP-47 语种码 \`"zh-CN"\`。因此默认对照组 \`C0_default\` 与 \`C1_default_dns\` 在 \`server_vad\` 下使用 \`gpt-4o-transcribe\` (\`"language": "zh"\`)，而 \`C2\`–\`C5\` 统一使用 \`azure-speech-streaming\` (\`"language": "zh-CN"\`)。`);
   lines.push("");
   lines.push(`### 6.2 全量运行 6 类 Token 成本拆解（All Runs）`);

@@ -444,6 +444,7 @@ async function main() {
       durationMs: r.durationMs,
       audioUrl: `./${mp3Rel}`,
       resultJsonUrl: `./${jsonRel}`,
+      eouModel: r.sessionUpdatedRaw?.turn_detection?.end_of_utterance_detection?.model ?? null,
       evaluation: r.evaluation,
       cost: {
         totalUsd: r.cost.totalUsd,

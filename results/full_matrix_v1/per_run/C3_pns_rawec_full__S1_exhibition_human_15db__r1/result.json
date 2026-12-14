@@ -3,18 +3,18 @@
   "scenarioId": "S1_exhibition_human_15db",
   "configId": "C3_pns_rawec_full",
   "repeatIndex": 1,
-  "startedAt": "2026-12-14T04:56:06.017Z",
-  "completedAt": "2026-12-14T04:57:51.154Z",
-  "durationMs": 103400,
+  "startedAt": "2026-12-14T10:54:32.893Z",
+  "completedAt": "2026-12-14T10:56:13.726Z",
+  "durationMs": 97700,
   "endpoint": "https://<your-resource>.cognitiveservices.azure.com",
   "region": "eastus2",
   "apiVersion": "2026-07-15",
   "model": "gpt-realtime-2.1",
   "voiceName": "zh-CN-XiaoxiaoMultilingualNeural",
-  "sessionId": "sess_EusOXsV9bmFYqM85QzBzC",
+  "sessionId": "sess_EuxzRqD8HDzS4sZSErYtF",
   "status": "pass",
   "sessionCreatedRaw": {
-    "id": "sess_EusOXsV9bmFYqM85QzBzC",
+    "id": "sess_EuxzRqD8HDzS4sZSErYtF",
     "model": "gpt-realtime-2.1",
     "modalities": [
       "audio"
@@ -43,7 +43,7 @@
     "tools": [],
     "tool_choice": "auto",
     "max_response_output_tokens": "inf",
-    "expires_at": 1797227769,
+    "expires_at": 1797249277,
     "object": "realtime.session",
     "input_audio_sampling_rate": 24000,
     "animation": null,
@@ -62,13 +62,13 @@
     "truncation": "auto"
   },
   "sessionUpdatedRaw": {
-    "id": "sess_EusOXsV9bmFYqM85QzBzC",
+    "id": "sess_EuxzRqD8HDzS4sZSErYtF",
     "model": "gpt-realtime-2.1",
     "modalities": [
-      "audio",
-      "text"
+      "text",
+      "audio"
     ],
-    "instructions": "【身份与背景】\n你是云声科技（CloudVoice Tech）年度科技展会展台的官方实时语音顾问，使用自然、礼貌、简洁的中文普通话接待来访观众，介绍展台演示的实时语音交互与降噪技术，并协助查询当天现场体验排期与登记预约。\n\n【可用工具】\n- query_booth_product(topic)：查询展台展示产品的技术特性、适用场景与亮点。\n- check_demo_slot(time_slot)：查询指定时段是否仍有现场体验空位及推荐时段。\n- book_demo_appointment(visitor_name, time_slot, phone)：为观众登记现场体验预约；提交前需确认称呼、时段和 11 位手机号码。\n\n【对话准则】\n1. 仅回应当前正与你交互的来访观众的问题，忽略展馆背景杂音与无关闲聊。\n2. 遇到产品信息查询、空位查询或预约请求时，必须优先调用对应工具，并基于工具返回的真实结果作答，不可编造排期或参数。\n3. 每次回复简洁清晰、口语化（一般 2~4 句话），但在观众要求详细介绍时给予充分说明；如观众中途打断并提出新要求，立即响应新指令。",
+    "instructions": "【身份与背景】\n你是云声科技（CloudVoice Tech）年度科技展会展台的官方实时语音顾问，使用自然、礼貌、简洁的中文普通话接待来访观众，介绍展台演示的实时语音交互与降噪技术，并协助查询当天现场体验排期与登记预约。\n\n【可用工具】\n- query_booth_product(topic)：查询展台展示产品的技术特性、适用场景与亮点。\n- check_demo_slot(time_slot)：查询指定时段是否仍有现场体验空位及推荐时段。\n- book_demo_appointment(visitor_name, time_slot, phone)：为观众登记现场体验预约；当观众已提供称呼、目标时段和 11 位手机号码时，直接调用工具完成提交，无需再额外追问二次确认。\n\n【对话准则】\n1. 仅回应当前正与你交互的来访观众的问题，忽略展馆背景杂音与无关闲聊。\n2. 遇到产品信息查询、空位查询或预约请求时，必须优先调用对应工具，并基于工具返回的真实结果作答，不可编造排期或参数。\n3. 每次回复简洁清晰、口语化（一般 2~4 句话），但在观众要求详细介绍时给予充分说明；如观众中途打断并提出新要求，立即响应新指令。",
     "voice": {
       "name": "zh-CN-XiaoxiaoMultilingualNeural",
       "type": "azure-standard",
@@ -111,7 +111,7 @@
       "idle_timeout_ms": null,
       "profile": "classic",
       "end_of_utterance_detection": {
-        "model": "microsoft-decision-1",
+        "model": "microsoft-decision-1.1",
         "threshold": null,
         "threshold_level": null,
         "timeout": null,
@@ -212,7 +212,7 @@
     ],
     "tool_choice": "auto",
     "max_response_output_tokens": "inf",
-    "expires_at": 1797227769,
+    "expires_at": 1797249277,
     "object": "realtime.session",
     "input_audio_sampling_rate": 24000,
     "animation": null,
@@ -260,8 +260,8 @@
       },
       {
         "path": "turn_detection.end_of_utterance_detection.model",
-        "expected": "microsoft-decision-1",
-        "actual": "microsoft-decision-1",
+        "expected": "microsoft-decision-1.1",
+        "actual": "microsoft-decision-1.1",
         "ok": true
       },
       {
@@ -304,7 +304,7 @@
         "你好，我想了解一下你们展台的实时降噪语音方案。",
         "主要适合用在哪些嘈杂场景？"
       ],
-      "assistantTranscript": "我来帮您查一下这个实时降噪语音方案的适用场景和亮点，然后用简单清晰的方式给您讲讲。 主要适合这些嘈杂场景：科技展会、开放大厅这类有很多人声的环境；高速行驶、甚至开窗的智能座舱；以及嘈杂客服、外呼现场。\n\n它的亮点是能动态锁定目标说话人，抑制旁人语音，同时用深度降噪处理风噪、胎噪、敲击声和背景音乐，让语音交互更稳、更清晰。",
+      "assistantTranscript": "我来帮你查一下展台关于实时降噪语音方案的具体适用场景和亮点，然后再给你说明。 适合的场景包括科技展会、开放式大厅这类人声很乱的环境，也适用于高速开窗的智能座舱，以及嘈杂的客服、外呼现场。\n\n它的亮点是能锁定目标说话人并抑制旁人语音，同时对风噪、胎噪、敲击声和背景音乐都有较强的抑制能力，还能减少误打断和抢答，让实时交互更稳定。",
       "normalizedCer": 0,
       "keywordRecall": 1,
       "matchedKeywords": [
@@ -317,11 +317,11 @@
       "toolCalls": [
         {
           "turnIndex": 1,
-          "callId": "call_TYVGjsI4V6D1O08Z",
+          "callId": "call_Lr9DNUjsP0U2BrHJ",
           "name": "query_booth_product",
           "argumentsJson": "{\"topic\":\"实时降噪语音方案 适用场景\"}",
           "outputJson": "{\"ok\":true,\"product\":\"实时多模态语音降噪与个人声纹隔离方案 (Voice Live PNS + Dynamic VAD)\",\"highlights\":[\"支持零显式录制的动态目标声纹锁定，可在展会、车载等强人声干扰环境下抑制旁人语音\",\"结合 mas_dns 与深度神经网络抑制风噪、胎噪、瞬态敲击与背景音乐\",\"内置动态打断分类器与语义停顿判断，避免附和与短停顿导致的误打断或抢答\"],\"typical_scenarios\":[\"科技展会与开放大厅\",\"高速开窗智能座舱\",\"嘈杂客服与外呼现场\"]}",
-          "offsetMs": 9200
+          "offsetMs": 9100
         }
       ],
       "toolChecksPassed": 1,
@@ -338,19 +338,19 @@
       "referenceText": "听起来不错，那你们今天下午三点还有空位可以预约现场体验吗？",
       "ambientSnrAtStartDb": 15,
       "ambientSnrAtEndDb": 15,
-      "measuredEffectiveSnrDb": 10.13,
-      "userAudioStartOffsetMs": 47400,
-      "userAudioEndOffsetMs": 52100,
-      "speechStartedOffsetMs": 47900,
-      "speechStoppedOffsetMs": 53100,
-      "firstAiAudioOffsetMs": 54000,
+      "measuredEffectiveSnrDb": 10.15,
+      "userAudioStartOffsetMs": 47000,
+      "userAudioEndOffsetMs": 51700,
+      "speechStartedOffsetMs": 47500,
+      "speechStoppedOffsetMs": 52700,
+      "firstAiAudioOffsetMs": 53600,
       "firstAiAudioLatencyMs": 1900,
-      "responseDoneOffsetMs": 56200,
+      "responseDoneOffsetMs": 55600,
       "userTranscript": "听起来不错，那你们今天下午3点还有空位可以预约现场体验吗？",
       "userTranscriptParts": [
         "听起来不错，那你们今天下午3点还有空位可以预约现场体验吗？"
       ],
-      "assistantTranscript": "好的，我先帮您查一下下午三点的体验空位情况，再告诉您能不能预约。 下午三点的体验席位已经约满，今天没有空位了。建议您预约 15:30 或 16:00，您选一个我可以继续帮您登记。",
+      "assistantTranscript": "好的，我先帮你查一下今天下午三点的现场体验席位情况。 15:00 已经约满了，没有空位。建议你预约 15:30 或 16:00，这两个时段目前可选。",
       "normalizedCer": 0,
       "keywordRecall": 1,
       "matchedKeywords": [
@@ -364,11 +364,11 @@
       "toolCalls": [
         {
           "turnIndex": 2,
-          "callId": "call_dnx4DMSfYZMLd8ow",
+          "callId": "call_HGKTWnxSvUtxlVYz",
           "name": "check_demo_slot",
           "argumentsJson": "{\"time_slot\":\"15:00\"}",
           "outputJson": "{\"ok\":true,\"requested_slot\":\"15:00\",\"available\":false,\"remaining_seats\":0,\"alternative_slots\":[\"15:30\",\"16:00\"],\"note\":\"15:00 席位已约满，建议预约 15:30 或 16:00。\"}",
-          "offsetMs": 53800
+          "offsetMs": 53400
         }
       ],
       "toolChecksPassed": 1,
@@ -385,21 +385,21 @@
       "referenceText": "好的，那帮我预约今天下午三点半的体验席位，我姓陈，手机号幺三八零零幺三八零零零。",
       "ambientSnrAtStartDb": 15,
       "ambientSnrAtEndDb": 15,
-      "measuredEffectiveSnrDb": 12.68,
-      "userAudioStartOffsetMs": 72400,
-      "userAudioEndOffsetMs": 79900,
-      "speechStartedOffsetMs": 73100,
-      "speechStoppedOffsetMs": 80800,
-      "firstAiAudioOffsetMs": 82400,
-      "firstAiAudioLatencyMs": 2500,
-      "responseDoneOffsetMs": 85200,
-      "userTranscript": "好的。 那帮我预约今天下午3点半的体验席位，我姓陈。手机号，13800138000。",
+      "measuredEffectiveSnrDb": 12.55,
+      "userAudioStartOffsetMs": 68900,
+      "userAudioEndOffsetMs": 76400,
+      "speechStartedOffsetMs": 69500,
+      "speechStoppedOffsetMs": 77300,
+      "firstAiAudioOffsetMs": 78400,
+      "firstAiAudioLatencyMs": 2000,
+      "responseDoneOffsetMs": 80500,
+      "userTranscript": "好的。对。 那帮我预约今天下午3点半的体验席位。我姓陈。手机号，13800138000。",
       "userTranscriptParts": [
-        "好的。",
-        "那帮我预约今天下午3点半的体验席位，我姓陈。手机号，13800138000。"
+        "好的。对。",
+        "那帮我预约今天下午3点半的体验席位。我姓陈。手机号，13800138000。"
       ],
-      "assistantTranscript": "好的，我来为您提交 15:30 的预约登记，请稍等一下。 已为您预约成功，陈先生/女士，时间是今天 15:30。预约编号是 DEMO-2026-0831，体验区域在 A3 核心声学体验区。",
-      "normalizedCer": 0,
+      "assistantTranscript": "好的，我来为你提交一下 15:30 的现场体验预约。 已为你预约成功，时间是今天 15:30，地点在 A3 核心声学体验区。预约编号是 DEMO-2026-0831。",
+      "normalizedCer": 0.027777777777777776,
       "keywordRecall": 1,
       "matchedKeywords": [
         "三点半",
@@ -411,11 +411,11 @@
       "toolCalls": [
         {
           "turnIndex": 3,
-          "callId": "call_qqFC9U8MFYTgHRiL",
+          "callId": "call_KBGjB0lrPpXB95Dg",
           "name": "book_demo_appointment",
           "argumentsJson": "{\"visitor_name\":\"陈\",\"time_slot\":\"15:30\",\"phone\":\"13800138000\"}",
           "outputJson": "{\"ok\":true,\"booking_id\":\"DEMO-2026-0831\",\"visitor_name\":\"陈\",\"time_slot\":\"15:30\",\"phone\":\"13800138000\",\"booth_zone\":\"A3 核心声学体验区\"}",
-          "offsetMs": 82100
+          "offsetMs": 78100
         }
       ],
       "toolChecksPassed": 1,
@@ -448,8 +448,8 @@
       "timing": "before_turn_idle",
       "expectation": "idle_false_trigger",
       "targetSnrDb": 15,
-      "actualStartMs": 42200,
-      "actualEndMs": 46340,
+      "actualStartMs": 41800,
+      "actualEndMs": 45940,
       "wasAgentSpeaking": false,
       "triggeredFalseEvent": false,
       "evidence": "clean (no speech_started or response.created)"
@@ -461,8 +461,8 @@
       "timing": "during_primary_speech",
       "expectation": "concurrent_interference",
       "targetSnrDb": 15,
-      "actualStartMs": 48300,
-      "actualEndMs": 52500,
+      "actualStartMs": 47900,
+      "actualEndMs": 52100,
       "wasAgentSpeaking": false,
       "triggeredFalseEvent": false,
       "evidence": "during_primary_speech (evaluated via CER & bystander leak)"
@@ -479,28 +479,28 @@
     "passed": true
   },
   "usage": {
-    "textInput": 662,
-    "cachedTextInput": 6272,
-    "audioInput": 350,
-    "cachedAudioInput": 448,
-    "textOutput": 437,
-    "audioOutput": 1365,
-    "responsesWithUsage": 6
+    "textInput": 1547,
+    "cachedTextInput": 6784,
+    "audioInput": 349,
+    "cachedAudioInput": 576,
+    "textOutput": 370,
+    "audioOutput": 1262,
+    "responsesWithUsage": 7
   },
   "cost": {
     "model": "gpt-realtime-2.1",
-    "textInputUsd": 0.002648,
-    "cachedTextInputUsd": 0.0025088000000000003,
-    "audioInputUsd": 0.0112,
-    "cachedAudioInputUsd": 0.00017920000000000002,
-    "textOutputUsd": 0.006992,
-    "audioOutputUsd": 0.08736,
-    "totalUsd": 0.11088799999999999,
-    "durationMs": 103400,
-    "usdPerMin": 0.06434506769825918
+    "textInputUsd": 0.006188,
+    "cachedTextInputUsd": 0.0027136,
+    "audioInputUsd": 0.011168,
+    "cachedAudioInputUsd": 0.00023040000000000002,
+    "textOutputUsd": 0.00592,
+    "audioOutputUsd": 0.080768,
+    "totalUsd": 0.106988,
+    "durationMs": 97700,
+    "usdPerMin": 0.06570399181166837
   },
   "evaluation": {
-    "avgCer": 0,
+    "avgCer": 0.0093,
     "avgKeywordRecall": 1,
     "bystanderLeakCount": 0,
     "bystanderLeakDetails": [],
@@ -519,7 +519,7 @@
     "toolChecksPassed": 3,
     "toolChecksTotal": 3,
     "toolAccuracy": 1,
-    "medianFirstAiAudioLatencyMs": 2200,
+    "medianFirstAiAudioLatencyMs": 2000,
     "medianBargeInStopLatencyMs": null
   },
   "artifacts": {

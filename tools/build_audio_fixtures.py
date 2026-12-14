@@ -811,16 +811,24 @@ def main() -> None:
         action="store_true",
         help="Rebuild only fixtures/assets/ambient_nonhuman_bgm_music.wav and update its manifest entry.",
     )
+    parser.add_argument(
+        "--only-scenarios",
+        type=str,
+        default="",
+        help="Comma-separated scenario IDs whose primary turn WAVs should be rebuilt without touching other assets.",
+    )
     args = parser.parse_args()
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     ASSETS_DIR.mkdir(parents=True, exist_ok=True)
     manifest_path = OUT_DIR / "manifest.json"
 
+    only_scenarios = {s.strip() for s in args.only_scenarios.split(",") if s.strip()}
     assets_manifest: dict[str, dict] = {}
-    if args.only_bgm:
+    existing_manifest: dict = {}
+    if args.only_bgm or only_scenarios:
         if not manifest_path.exists():
-            raise RuntimeError(f"--only-bgm requires an existing manifest at {manifest_path}")
+            raise RuntimeError(f"Targeted rebuild requires an existing manifest at {manifest_path}")
         existing_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         assets_manifest = dict(existing_manifest.get("assets", {}))
 
@@ -880,6 +888,69 @@ def main() -> None:
 
     scenarios = json.loads(CASES_PATH.read_text(encoding="utf-8"))
     tts = AzureTtsClient()
+
+    if only_scenarios:
+        target_scenarios = [sc for sc in scenarios if sc["id"] in only_scenarios]
+        if not target_scenarios:
+            raise RuntimeError(f"--only-scenarios matched none of: {sorted(only_scenarios)}")
+        print(f"=== Rebuilding Primary Speaker Turns Only for: {[s['id'] for s in target_scenarios]} ===")
+        rebuilt_ids: list[str] = []
+        for sc in target_scenarios:
+            sid = sc["id"]
+            voice = sc["primaryVoice"]
+            for t in sc["turns"]:
+                tidx = t["turnIndex"]
+                if t.get("primaryAssetId"):
+                    print(f"  [REUSE] {sid} t{tidx} -> {t['primaryAssetId']}")
+                    continue
+                asset_id = f"primary_{sid}_t{tidx}"
+                clauses = t.get("clauses")
+                pause_ms = int(t.get("pauseInsertMs", 0))
+                pause_windows = []
+                if clauses and len(clauses) >= 2 and pause_ms > 0:
+                    parts: list[np.ndarray] = []
+                    cursor_ms = 0
+                    for ci, clause in enumerate(clauses):
+                        raw = trim_silence(tts.synthesize(clause, voice))
+                        parts.append(raw)
+                        cursor_ms += int(round((len(raw) / SAMPLE_RATE) * 1000))
+                        if ci < len(clauses) - 1:
+                            sil = np.zeros(int((pause_ms / 1000.0) * SAMPLE_RATE), dtype=np.float64)
+                            pause_windows.append({
+                                "startMs": cursor_ms,
+                                "endMs": cursor_ms + pause_ms,
+                                "durationMs": pause_ms,
+                                "beforeClause": clause,
+                                "afterClause": clauses[ci + 1],
+                            })
+                            parts.append(sil)
+                            cursor_ms += pause_ms
+                    arr = np.concatenate(parts)
+                    full_text = "".join(clauses)
+                else:
+                    full_text = t["text"]
+                    arr = trim_silence(tts.synthesize(full_text, voice))
+                register_asset(
+                    asset_id=asset_id,
+                    kind="primary_turn",
+                    samples=arr,
+                    normalize=True,
+                    extra={"voice": voice, "text": full_text, "pauseWindows": pause_windows},
+                )
+                rebuilt_ids.append(asset_id)
+        for aid in rebuilt_ids:
+            entry = assets_manifest[aid]
+            err_db = abs(20.0 * math.log10(max(entry["activeRms"], 1e-6) / TARGET_ACTIVE_RMS))
+            crest = entry["peakAbs"] / max(entry["activeRms"], 1.0)
+            if err_db > 0.5 or entry["peakAbs"] >= 31500 or crest < 3.0:
+                raise RuntimeError(
+                    f"{aid} failed calibration: err_db={err_db:.2f}, peakAbs={entry['peakAbs']}, crest={crest:.2f}"
+                )
+        existing_manifest["generatedAt"] = datetime.now(timezone.utc).isoformat()
+        existing_manifest["assets"] = assets_manifest
+        manifest_path.write_text(json.dumps(existing_manifest, indent=2, ensure_ascii=False), encoding="utf-8")
+        print(f"\nDONE! Rebuilt {len(rebuilt_ids)} primary assets without touching other fixtures -> {manifest_path}")
+        return
 
     print("=== 1/5 Synthesizing Primary Speaker Turns ===")
     for sc in scenarios:

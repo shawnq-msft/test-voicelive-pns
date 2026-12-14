@@ -80,9 +80,9 @@
   },
   {
     "id": "C3_pns_rawec_full",
-    "label": "PNS (raw_ec) + Dynamic VAD + Decision-1 EOU",
+    "label": "PNS (raw_ec) + Dynamic VAD + Decision-1.1 EOU",
     "shortLabel": "C3 PNS(raw_ec)+全量",
-    "description": "仅将推荐配置中的 detection_input 由 mas_dns 改为 raw_ec，隔离检测流输入选择对嘈杂底噪下误触发与识别的差异。",
+    "description": "仅将推荐配置中的 detection_input 由 mas_dns 改为 raw_ec，隔离检测流输入选择对嘈杂底噪下误触发与识别的差异（EOU 模型 microsoft-decision-1.1，兼容服务端从 decision-1 升级）。",
     "sessionPatch": {
       "turn_detection": {
         "type": "azure_semantic_vad",
@@ -101,7 +101,7 @@
           }
         },
         "end_of_utterance_detection": {
-          "model": "microsoft-decision-1"
+          "model": "microsoft-decision-1.1"
         }
       },
       "input_audio_noise_reduction": {
@@ -118,7 +118,7 @@
       { "path": "turn_detection.speech_start_detection.while_assistant_speaking.num_words", "expected": 1 },
       { "path": "turn_detection.speech_start_detection.while_assistant_speaking.turn_taking_classifier.threshold", "expected": 0.5 },
       { "path": "turn_detection.speech_start_detection.while_assistant_not_speaking.num_words", "expected": 0 },
-      { "path": "turn_detection.end_of_utterance_detection.model", "expected": "microsoft-decision-1" },
+      { "path": "turn_detection.end_of_utterance_detection.model", "expected": "microsoft-decision-1.1" },
       { "path": "input_audio_noise_reduction.type", "expected": "azure_personal_noise_suppression" },
       { "path": "input_audio_noise_reduction.detection_input", "expected": "raw_ec" },
       { "path": "input_audio_transcription.model", "expected": "azure-speech-streaming" }
@@ -154,9 +154,9 @@
   },
   {
     "id": "C5_recommended",
-    "label": "推荐配置 (PNS mas_dns + Dynamic VAD + Decision-1 + Streaming ASR)",
+    "label": "推荐配置 (PNS mas_dns + Dynamic VAD + Decision-1.1 + Streaming ASR)",
     "shortLabel": "C5 推荐配置",
-    "description": "完整目标推荐配置：azure_personal_noise_suppression (detection_input=mas_dns) + azure_semantic_vad + speech_start_detection (turn_taking_classifier=0.5) + microsoft-decision-1 + azure-speech-streaming。",
+    "description": "完整目标推荐配置：azure_personal_noise_suppression (detection_input=mas_dns) + azure_semantic_vad + speech_start_detection (turn_taking_classifier=0.5) + microsoft-decision-1.1（原 microsoft-decision-1 服务端已升级） + azure-speech-streaming。",
     "isRecommended": true,
     "sessionPatch": {
       "turn_detection": {
@@ -176,7 +176,7 @@
           }
         },
         "end_of_utterance_detection": {
-          "model": "microsoft-decision-1"
+          "model": "microsoft-decision-1.1"
         }
       },
       "input_audio_noise_reduction": {
@@ -193,7 +193,7 @@
       { "path": "turn_detection.speech_start_detection.while_assistant_speaking.num_words", "expected": 1 },
       { "path": "turn_detection.speech_start_detection.while_assistant_speaking.turn_taking_classifier.threshold", "expected": 0.5 },
       { "path": "turn_detection.speech_start_detection.while_assistant_not_speaking.num_words", "expected": 0 },
-      { "path": "turn_detection.end_of_utterance_detection.model", "expected": "microsoft-decision-1" },
+      { "path": "turn_detection.end_of_utterance_detection.model", "expected": "microsoft-decision-1.1" },
       { "path": "input_audio_noise_reduction.type", "expected": "azure_personal_noise_suppression" },
       { "path": "input_audio_noise_reduction.detection_input", "expected": "mas_dns" },
       { "path": "input_audio_transcription.model", "expected": "azure-speech-streaming" }

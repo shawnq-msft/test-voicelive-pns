@@ -287,7 +287,7 @@ describe("Config Echo Verification & Unscripted Prompt Discipline", () => {
           },
           while_assistant_not_speaking: { num_words: 0 },
         },
-        end_of_utterance_detection: { model: "microsoft-decision-1" },
+        end_of_utterance_detection: { model: "microsoft-decision-1.1" },
       },
     };
     const ok = verifyEchoChecks(fullEcho, c5.requiredEchoChecks);
@@ -303,6 +303,17 @@ describe("Config Echo Verification & Unscripted Prompt Discipline", () => {
     expect(s0).toBeDefined();
     expect(s0!.ambientBedAssetId).toBe("none");
     expect(s0!.initialAmbientSnrDb).toBe(99);
+    expect(s0!.personaId).toBe("cabin_assistant");
+    expect(s0!.turns.length).toBe(4);
+    const s0ToolNames = new Set(s0!.turns.flatMap((t) => (t.expectedTools ?? []).map((e) => e.name)));
+    // Verify S0 covers both vehicle control commands and Q&A/query tools
+    expect(s0ToolNames.has("set_ac_temperature")).toBe(true);
+    expect(s0ToolNames.has("control_window")).toBe(true);
+    expect(s0ToolNames.has("play_music")).toBe(true);
+    expect(s0ToolNames.has("get_vehicle_status")).toBe(true);
+    expect(s0ToolNames.has("get_weather_forecast")).toBe(true);
+    expect(s0ToolNames.has("query_vehicle_guide")).toBe(true);
+    expect(s0ToolNames.has("search_poi")).toBe(true);
 
     // Specific test-case literals that must NEVER appear in unscripted agent prompts
     const forbiddenLiterals = [
@@ -313,6 +324,11 @@ describe("Config Echo Verification & Unscripted Prompt Discipline", () => {
       "虹桥火车站",
       "免费咖啡券",
       "帆布包",
+      "苏州",
+      "快充站",
+      "轻音乐",
+      "二十二度",
+      "百分之三十",
     ];
     for (const [persona, prompt] of Object.entries(PERSONA_PROMPTS)) {
       expect(prompt).toContain("【身份与背景】");
@@ -323,9 +339,21 @@ describe("Config Echo Verification & Unscripted Prompt Discipline", () => {
       }
     }
 
-    // Sanity check deterministic mock tool execution
+    // Sanity check deterministic mock tool execution (control + Q&A query tools)
     const res = executeDeterministicMockTool("set_ac_temperature", JSON.stringify({ temperature_c: 22, zone: "driver" }));
     expect(res.result.ok).toBe(true);
     expect(res.result.temperature_c).toBe(22);
+
+    const weather = executeDeterministicMockTool("get_weather_forecast", JSON.stringify({ city: "苏州", timeframe: "今天" }));
+    expect(weather.result.ok).toBe(true);
+    expect(weather.result.city).toBe("苏州");
+
+    const guide = executeDeterministicMockTool("query_vehicle_guide", JSON.stringify({ topic: "高速低电量省电" }));
+    expect(guide.result.ok).toBe(true);
+    expect(Array.isArray(guide.result.recommendations)).toBe(true);
+
+    const charger = executeDeterministicMockTool("search_poi", JSON.stringify({ query: "快充站", radius_km: 5 }));
+    expect(charger.result.ok).toBe(true);
+    expect((charger.result.results as Array<{ max_power_kw?: number }>)[0]?.max_power_kw).toBeGreaterThan(100);
   });
 });

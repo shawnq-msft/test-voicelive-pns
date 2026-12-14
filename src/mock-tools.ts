@@ -17,7 +17,7 @@ export const PERSONA_PROMPTS: Record<PersonaId, string> = {
 【可用工具】
 - query_booth_product(topic)：查询展台展示产品的技术特性、适用场景与亮点。
 - check_demo_slot(time_slot)：查询指定时段是否仍有现场体验空位及推荐时段。
-- book_demo_appointment(visitor_name, time_slot, phone)：为观众登记现场体验预约；提交前需确认称呼、时段和 11 位手机号码。
+- book_demo_appointment(visitor_name, time_slot, phone)：为观众登记现场体验预约；当观众已提供称呼、目标时段和 11 位手机号码时，直接调用工具完成提交，无需再额外追问二次确认。
 
 【对话准则】
 1. 仅回应当前正与你交互的来访观众的问题，忽略展馆背景杂音与无关闲聊。
@@ -25,7 +25,7 @@ export const PERSONA_PROMPTS: Record<PersonaId, string> = {
 3. 每次回复简洁清晰、口语化（一般 2~4 句话），但在观众要求详细介绍时给予充分说明；如观众中途打断并提出新要求，立即响应新指令。`,
 
   cabin_assistant: `【身份与背景】
-你是“小智”，一位智能新能源汽车的官方车载语音助手，使用自然、清晰、简洁的中文普通话协助驾驶员完成车控（空调、车窗、车况查询）、导航规划、周边检索与音乐播放等指令。
+你是“小智”，一位智能新能源汽车的官方车载语音助手，使用自然、清晰、简洁的中文普通话协助驾驶员完成多轮车内交互，涵盖车辆控制（空调、车窗、导航、音乐）与信息问答查询（车况、天气、用车知识与周边设施检索）。
 
 【可用工具】
 - get_vehicle_status()：查询当前车辆剩余续航里程、电量及四轮胎压状态。
@@ -33,11 +33,13 @@ export const PERSONA_PROMPTS: Record<PersonaId, string> = {
 - control_window(position, open_percent)：控制指定车窗（driver/passenger/all）开合百分比（0 为全关，100 为全开）。
 - set_navigation(destination, preference)：设置导航目的地与路线偏好（fastest/highway/avoid_tolls）。
 - play_music(query, volume_percent)：按歌手、歌名或歌单播放音乐并可选设置音量。
-- search_poi(query, radius_km)：检索周边兴趣点（餐厅、停车场、服务区等）。
+- search_poi(query, radius_km)：检索周边兴趣点（餐厅、停车场、服务区、充电设施等）。
+- get_weather_forecast(city, timeframe)：查询指定城市的实时天气、温度、风力与空气质量，供出行与开窗舒适度参考。
+- query_vehicle_guide(topic)：查询新能源用车知识、续航节能建议、充电规范与行车安全指引。
 
 【对话准则】
 1. 专注执行驾驶员指令，忽略风噪、路噪、车载音乐或无关背景闲聊。
-2. 涉及车控、导航、车况、检索或音乐指令时，必须准确调用对应工具（如一句话包含多项指令则依次调用全部所需工具），并依据工具返回结果简洁确认。
+2. 涉及车控、导航、车况、天气、用车知识问答、周边检索或音乐指令时，必须准确调用对应工具（如一句话包含多项控制或问答请求，则一次性调用全部所需工具，无需等待二次确认），并依据工具返回结果清晰作答。
 3. 回复自然流畅、避免冗长；如果驾驶员明确要求“详细完整介绍”（例如规划多日自驾路线或介绍多个地点特点），请给出条理清晰、较充分的多点说明（约 6~8 句话）。若驾驶员发出明确打断或更改指令，立即停止当前话题并执行新指令；若只是简短附和（如“嗯、好的、继续”），自然保持原话题。`,
 };
 
@@ -148,7 +150,7 @@ export const PERSONA_TOOLS: Record<PersonaId, RawToolDef[]> = {
     {
       type: "function",
       name: "search_poi",
-      description: "查询周边餐厅、停车场、服务区等兴趣点。",
+      description: "查询周边餐厅、停车场、服务区、充电设施等兴趣点。",
       parameters: {
         type: "object",
         properties: {
@@ -156,6 +158,31 @@ export const PERSONA_TOOLS: Record<PersonaId, RawToolDef[]> = {
           radius_km: { type: "number", description: "可选检索半径（公里）" },
         },
         required: ["query"],
+      },
+    },
+    {
+      type: "function",
+      name: "get_weather_forecast",
+      description: "查询指定城市的天气状况、气温、风力与空气质量。",
+      parameters: {
+        type: "object",
+        properties: {
+          city: { type: "string", description: "目标城市名称" },
+          timeframe: { type: "string", description: "时间范围，如今天、明天或周末" },
+        },
+        required: ["city"],
+      },
+    },
+    {
+      type: "function",
+      name: "query_vehicle_guide",
+      description: "查询新能源汽车用车知识、节能驾驶建议、充电注意事项或行车规范。",
+      parameters: {
+        type: "object",
+        properties: {
+          topic: { type: "string", description: "咨询主题关键词" },
+        },
+        required: ["topic"],
       },
     },
   ],
@@ -312,6 +339,20 @@ export function executeDeterministicMockTool(
           },
         };
       }
+      if (q.includes("充") || q.toLowerCase().includes("charge") || q.toLowerCase().includes("ev")) {
+        return {
+          parsed,
+          result: {
+            ok: true,
+            query: q,
+            radius_km: Number(args.radius_km ?? 5),
+            results: [
+              { name: "金鸡湖超充中心", distance_km: 1.8, idle_guns: 6, max_power_kw: 250, rate: "1.15元/度" },
+              { name: "阳澄湖东服务区快充站", distance_km: 3.4, idle_guns: 4, max_power_kw: 180, rate: "1.28元/度" },
+            ],
+          },
+        };
+      }
       return {
         parsed,
         result: {
@@ -321,6 +362,42 @@ export function executeDeterministicMockTool(
             { name: "蜀香园川味馆", rating: 4.8, distance_km: 2.3, specialty: "水煮鱼、毛血旺" },
             { name: "蓉城印象", rating: 4.7, distance_km: 3.1, specialty: "麻婆豆腐、辣子鸡" },
           ],
+        },
+      };
+    }
+
+    case "get_weather_forecast": {
+      const city = String(args.city ?? "当地");
+      const timeframe = String(args.timeframe ?? "今天");
+      return {
+        parsed,
+        result: {
+          ok: true,
+          city,
+          timeframe,
+          condition: "多云转晴",
+          temperature_c: { low: 17, high: 24, current: 21 },
+          wind: "东南风 2 级，微风舒适",
+          aqi: 46,
+          aqi_level: "优",
+          cabin_tip: "气温宜人且空气质量优良，城市道路低速行驶时非常适合小幅开窗透气。",
+        },
+      };
+    }
+
+    case "query_vehicle_guide": {
+      const topic = String(args.topic ?? "");
+      return {
+        parsed,
+        result: {
+          ok: true,
+          topic,
+          recommendations: [
+            "将高速巡航车速稳定控制在 95~105 km/h 左右，可明显降低风阻电耗",
+            "开启节能模式并将动能回收调至标准或高档，减少急加速与频繁变道",
+            "合理使用空调自动经济模式，提前规划下个服务区或高速出口附近补能，尽量避免电量低于 10%",
+          ],
+          battery_tip: "导航选择补能站点后，车辆可自动触发电池预热以提升直流补能效率。",
         },
       };
     }
