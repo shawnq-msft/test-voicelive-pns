@@ -3,18 +3,18 @@
   "scenarioId": "S7_nonhuman_bgm_music",
   "configId": "C5_recommended",
   "repeatIndex": 1,
-  "startedAt": "2026-12-14T05:22:38.014Z",
-  "completedAt": "2026-12-14T05:24:04.207Z",
-  "durationMs": 84800,
+  "startedAt": "2026-12-14T09:07:21.301Z",
+  "completedAt": "2026-12-14T09:08:39.161Z",
+  "durationMs": 76300,
   "endpoint": "https://<your-resource>.cognitiveservices.azure.com",
   "region": "eastus2",
   "apiVersion": "2026-07-15",
   "model": "gpt-realtime-2.1",
   "voiceName": "zh-CN-XiaoxiaoMultilingualNeural",
-  "sessionId": "sess_EusoDOyN1jH4AjiTuu8Nf",
+  "sessionId": "sess_EuwJgXDDruR6rUL0gWIYp",
   "status": "pass",
   "sessionCreatedRaw": {
-    "id": "sess_EusoDOyN1jH4AjiTuu8Nf",
+    "id": "sess_EuwJgXDDruR6rUL0gWIYp",
     "model": "gpt-realtime-2.1",
     "modalities": [
       "audio"
@@ -43,7 +43,7 @@
     "tools": [],
     "tool_choice": "auto",
     "max_response_output_tokens": "inf",
-    "expires_at": 1797229361,
+    "expires_at": 1797242844,
     "object": "realtime.session",
     "input_audio_sampling_rate": 24000,
     "animation": null,
@@ -62,7 +62,7 @@
     "truncation": "auto"
   },
   "sessionUpdatedRaw": {
-    "id": "sess_EusoDOyN1jH4AjiTuu8Nf",
+    "id": "sess_EuwJgXDDruR6rUL0gWIYp",
     "model": "gpt-realtime-2.1",
     "modalities": [
       "audio",
@@ -269,7 +269,7 @@
     ],
     "tool_choice": "auto",
     "max_response_output_tokens": "inf",
-    "expires_at": 1797229361,
+    "expires_at": 1797242844,
     "object": "realtime.session",
     "input_audio_sampling_rate": 24000,
     "animation": null,
@@ -348,20 +348,19 @@
       "referenceText": "你好，帮我查一下附近五公里内评分最高的川菜馆，简单介绍一下。",
       "ambientSnrAtStartDb": 5,
       "ambientSnrAtEndDb": 5,
-      "measuredEffectiveSnrDb": 1.92,
+      "measuredEffectiveSnrDb": 1.17,
       "userAudioStartOffsetMs": 900,
       "userAudioEndOffsetMs": 5900,
       "speechStartedOffsetMs": 1400,
-      "speechStoppedOffsetMs": 6900,
-      "firstAiAudioOffsetMs": 8100,
-      "firstAiAudioLatencyMs": 2200,
-      "responseDoneOffsetMs": 11800,
-      "userTranscript": "你好。 帮我查一下附近五公里内评分最高的川菜馆。简单介绍一下。",
+      "speechStoppedOffsetMs": 6800,
+      "firstAiAudioOffsetMs": 7900,
+      "firstAiAudioLatencyMs": 2000,
+      "responseDoneOffsetMs": 11000,
+      "userTranscript": "你好，帮我查一下附近五公里内评分最高的川菜馆。简单介绍一下。",
       "userTranscriptParts": [
-        "你好。",
-        "帮我查一下附近五公里内评分最高的川菜馆。简单介绍一下。"
+        "你好，帮我查一下附近五公里内评分最高的川菜馆。简单介绍一下。"
       ],
-      "assistantTranscript": "好的，我来帮你查一下附近 5 公里内的川菜馆，然后给你简单说说。 附近 5 公里内评分最高的是“蜀香园川味馆”，评分 4.8，距离大约 2.3 公里。主打水煮鱼和毛血旺，口味比较正宗、偏辣。  \n另外还有“蓉城印象”，评分 4.7，距离约 3.1 公里，招牌是麻婆豆腐和辣子鸡。",
+      "assistantTranscript": "好的，我来查一下附近 5 公里内的川菜馆，然后给你一个简要介绍。 附近 5 公里内评分最高的是“蜀香园川味馆”，评分 4.8，距离大约 2.3 公里。主打菜有水煮鱼和毛血旺，口味偏麻辣，适合想吃重口正宗川味的时候去试试。",
       "normalizedCer": 0,
       "keywordRecall": 1,
       "matchedKeywords": [
@@ -373,11 +372,11 @@
       "toolCalls": [
         {
           "turnIndex": 1,
-          "callId": "call_RT015Cwsc9HrqSUJ",
+          "callId": "call_w3pmyb220M2vfzbF",
           "name": "search_poi",
-          "argumentsJson": "{\"query\":\"评分最高的川菜馆\",\"radius_km\":5}",
-          "outputJson": "{\"ok\":true,\"query\":\"评分最高的川菜馆\",\"results\":[{\"name\":\"蜀香园川味馆\",\"rating\":4.8,\"distance_km\":2.3,\"specialty\":\"水煮鱼、毛血旺\"},{\"name\":\"蓉城印象\",\"rating\":4.7,\"distance_km\":3.1,\"specialty\":\"麻婆豆腐、辣子鸡\"}]}",
-          "offsetMs": 8000
+          "argumentsJson": "{\"query\":\"川菜馆 评分最高\",\"radius_km\":5}",
+          "outputJson": "{\"ok\":true,\"query\":\"川菜馆 评分最高\",\"results\":[{\"name\":\"蜀香园川味馆\",\"rating\":4.8,\"distance_km\":2.3,\"specialty\":\"水煮鱼、毛血旺\"},{\"name\":\"蓉城印象\",\"rating\":4.7,\"distance_km\":3.1,\"specialty\":\"麻婆豆腐、辣子鸡\"}]}",
+          "offsetMs": 7700
         }
       ],
       "toolChecksPassed": 1,
@@ -394,19 +393,19 @@
       "referenceText": "帮我导航到东方明珠广播电视塔，尽量避开收费站。",
       "ambientSnrAtStartDb": 5,
       "ambientSnrAtEndDb": 5,
-      "measuredEffectiveSnrDb": 2.7,
-      "userAudioStartOffsetMs": 38200,
-      "userAudioEndOffsetMs": 42400,
-      "speechStartedOffsetMs": 38700,
-      "speechStoppedOffsetMs": 43300,
-      "firstAiAudioOffsetMs": 44600,
-      "firstAiAudioLatencyMs": 2200,
-      "responseDoneOffsetMs": 47100,
+      "measuredEffectiveSnrDb": 6.48,
+      "userAudioStartOffsetMs": 33300,
+      "userAudioEndOffsetMs": 37500,
+      "speechStartedOffsetMs": 33800,
+      "speechStoppedOffsetMs": 38400,
+      "firstAiAudioOffsetMs": 39300,
+      "firstAiAudioLatencyMs": 1800,
+      "responseDoneOffsetMs": 41400,
       "userTranscript": "帮我导航到东方明珠广播电视塔。尽量避开收费站。",
       "userTranscriptParts": [
         "帮我导航到东方明珠广播电视塔。尽量避开收费站。"
       ],
-      "assistantTranscript": "好的，我来为你设置导航到东方明珠广播电视塔，并尽量避开收费站。 导航已设置到东方明珠广播电视塔，路线偏好为避开收费站。预计行程约 34.5 公里，约 42 分钟，全程基本畅通。",
+      "assistantTranscript": "好，我来为你设置导航，并尽量避开收费路段。 导航已设置到东方明珠广播电视塔，路线偏好为避开收费站。预计行驶 34.5 公里，约 42 分钟，全程基本畅通。",
       "normalizedCer": 0,
       "keywordRecall": 1,
       "matchedKeywords": [
@@ -419,11 +418,11 @@
       "toolCalls": [
         {
           "turnIndex": 2,
-          "callId": "call_CLt9bL29DRPzFEX3",
+          "callId": "call_vnL3vHJOAFSmGfAx",
           "name": "set_navigation",
           "argumentsJson": "{\"destination\":\"东方明珠广播电视塔\",\"preference\":\"avoid_tolls\"}",
           "outputJson": "{\"ok\":true,\"destination\":\"东方明珠广播电视塔\",\"preference\":\"avoid_tolls\",\"estimated_minutes\":42,\"distance_km\":34.5,\"traffic\":\"全程基本畅通\"}",
-          "offsetMs": 44600
+          "offsetMs": 39200
         }
       ],
       "toolChecksPassed": 1,
@@ -440,19 +439,19 @@
       "referenceText": "把主驾驶空调调到二十三度，再把所有车窗都关上。",
       "ambientSnrAtStartDb": 2.5,
       "ambientSnrAtEndDb": 0,
-      "measuredEffectiveSnrDb": -1.78,
-      "userAudioStartOffsetMs": 65000,
-      "userAudioEndOffsetMs": 69000,
-      "speechStartedOffsetMs": 65500,
-      "speechStoppedOffsetMs": 70000,
-      "firstAiAudioOffsetMs": 71300,
+      "measuredEffectiveSnrDb": -0.68,
+      "userAudioStartOffsetMs": 57800,
+      "userAudioEndOffsetMs": 61800,
+      "speechStartedOffsetMs": 58400,
+      "speechStoppedOffsetMs": 62900,
+      "firstAiAudioOffsetMs": 64100,
       "firstAiAudioLatencyMs": 2300,
-      "responseDoneOffsetMs": 73400,
-      "userTranscript": "把主驾驶空调调到23度。再把所有车窗都关上。",
+      "responseDoneOffsetMs": 65500,
+      "userTranscript": "把主驾驶空调调到23度，再把所有车窗都关上。",
       "userTranscriptParts": [
-        "把主驾驶空调调到23度。再把所有车窗都关上。"
+        "把主驾驶空调调到23度，再把所有车窗都关上。"
       ],
-      "assistantTranscript": "好的，我来调整主驾驶空调温度，并同时关闭所有车窗。 主驾驶空调已调到 23 度（自动风量），所有车窗已关闭。",
+      "assistantTranscript": "好的，我先调整主驾驶空调，再把所有车窗关闭。 主驾驶空调已调到 23 度，所有车窗已全部关闭。",
       "normalizedCer": 0,
       "keywordRecall": 1,
       "matchedKeywords": [
@@ -467,19 +466,19 @@
       "toolCalls": [
         {
           "turnIndex": 3,
-          "callId": "call_Ek2djNMJBTsBWl0K",
+          "callId": "call_3ogClYIJaMpPsY16",
           "name": "set_ac_temperature",
           "argumentsJson": "{\"zone\": \"driver\", \"temperature_c\": 23}",
           "outputJson": "{\"ok\":true,\"zone\":\"driver\",\"temperature_c\":23,\"fan_mode\":\"auto\"}",
-          "offsetMs": 71200
+          "offsetMs": 64100
         },
         {
           "turnIndex": 3,
-          "callId": "call_4RKwiBPxGVIGaVXp",
+          "callId": "call_97cJOmEYucoU9u0L",
           "name": "control_window",
           "argumentsJson": "{\"position\": \"all\", \"open_percent\": 0}",
           "outputJson": "{\"ok\":true,\"position\":\"all\",\"open_percent\":0}",
-          "offsetMs": 71200
+          "offsetMs": 64100
         }
       ],
       "toolChecksPassed": 2,
@@ -499,8 +498,8 @@
       "timing": "before_turn_idle",
       "expectation": "idle_false_trigger",
       "targetSnrDb": 5,
-      "actualStartMs": 35000,
-      "actualEndMs": 38200,
+      "actualStartMs": 30100,
+      "actualEndMs": 33300,
       "wasAgentSpeaking": false,
       "triggeredFalseEvent": false,
       "evidence": "clean (no speech_started or response.created)"
@@ -517,25 +516,25 @@
     "passed": true
   },
   "usage": {
-    "textInput": 542,
-    "cachedTextInput": 7680,
-    "audioInput": 246,
+    "textInput": 1591,
+    "cachedTextInput": 6464,
+    "audioInput": 240,
     "cachedAudioInput": 384,
-    "textOutput": 370,
-    "audioOutput": 1131,
+    "textOutput": 358,
+    "audioOutput": 975,
     "responsesWithUsage": 6
   },
   "cost": {
     "model": "gpt-realtime-2.1",
-    "textInputUsd": 0.002168,
-    "cachedTextInputUsd": 0.003072,
-    "audioInputUsd": 0.007872,
+    "textInputUsd": 0.006364,
+    "cachedTextInputUsd": 0.0025856000000000004,
+    "audioInputUsd": 0.00768,
     "cachedAudioInputUsd": 0.00015360000000000002,
-    "textOutputUsd": 0.00592,
-    "audioOutputUsd": 0.072384,
-    "totalUsd": 0.0915696,
-    "durationMs": 84800,
-    "usdPerMin": 0.06478981132075472
+    "textOutputUsd": 0.005728,
+    "audioOutputUsd": 0.0624,
+    "totalUsd": 0.08491119999999999,
+    "durationMs": 76300,
+    "usdPerMin": 0.0667715858453473
   },
   "evaluation": {
     "avgCer": 0,
@@ -557,7 +556,7 @@
     "toolChecksPassed": 4,
     "toolChecksTotal": 4,
     "toolAccuracy": 1,
-    "medianFirstAiAudioLatencyMs": 2200,
+    "medianFirstAiAudioLatencyMs": 2000,
     "medianBargeInStopLatencyMs": null
   },
   "artifacts": {

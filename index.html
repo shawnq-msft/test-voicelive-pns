@@ -273,11 +273,12 @@
     <span class="preset-label">快速直达典型对比:</span>
     <button class="preset-pill" data-preset="S0_clean_baseline|head2head|1">🔇 S0 无噪音纯净基线 (∞ dB)</button>
     <button class="preset-pill" data-preset="S2_exhibition_human_5db|head2head|1">🔥 S2 展会 +5dB (C0 死锁 vs C5 正常)</button>
-    <button class="preset-pill" data-preset="S10_duplex_bargein_backchannel_eou|head2head|1">🎙️ S10 附和过滤 + 1.5s EOU + 真打断</button>
-    <button class="preset-pill" data-preset="S8_car_window_wind_only|head2head|1">🚗 S8 静音启动→车窗渐开风振</button>
-    <button class="preset-pill" data-preset="S5_nonhuman_rain_road_minus3db|head2head|1">🌧️ S5 -3dB 极限风雨路噪</button>
-    <button class="preset-pill" data-preset="S6_nonhuman_transients_kb_horn_door|head2head|1">💥 S6 键盘/鸣笛/关门瞬态</button>
-    <button class="preset-pill" data-preset="S9_car_window_wind_plus_passenger|all|1">👥 S9 风振+后排乘客 (6组全展)</button>
+    <button class="preset-pill" data-preset="S7_nonhuman_bgm_music|all|1">🎵 S7 MUSAN 展厅多展台 BGM (6组全展)</button>
+    <button class="preset-pill" data-preset="S10_duplex_vad_eou_stress|head2head|1">🎙️ S10 附和过滤 + 1.5s EOU + 真打断</button>
+    <button class="preset-pill" data-preset="S8_car_quiet_to_open_window_nonhuman|head2head|1">🚗 S8 静音启动→车窗渐开风振</button>
+    <button class="preset-pill" data-preset="S5_nonhuman_steady_wind_rain|head2head|1">🌧️ S5 -3dB 极限风雨路噪</button>
+    <button class="preset-pill" data-preset="S6_nonhuman_impulsive_transients|head2head|1">💥 S6 键盘/鸣笛/关门瞬态</button>
+    <button class="preset-pill" data-preset="S9_car_quiet_to_open_window_hybrid|all|1">👥 S9 风振+后排乘客 (6组全展)</button>
   </div>
 
   <div class="toolbar">
@@ -733,7 +734,13 @@ function renderFixtures() {
       </div>
       <audio controls preload="none" src="${esc(f.audioUrl)}"></audio>
       ${f.text ? `<div class="turn"><div class="asr">${esc(f.text)}</div></div>` : ""}
-      ${f.sourceAssets ? `<div class="subtitle">合成源: <code>${esc(f.sourceAssets.join(", "))}</code></div>` : ""}
+      ${f.sourceTracks && f.sourceTracks.length ? `
+        <div class="turn" style="margin-top:8px;font-size:12px">
+          <div style="margin-bottom:4px"><strong>开源素材与许可归属:</strong> ${f.licenseUrl ? `<a href="${esc(f.licenseUrl)}" target="_blank" rel="noopener">${esc(f.license || "OpenSLR SLR17")}</a>` : esc(f.license || "")} · 原始 16 kHz 多相重采样至 24 kHz</div>
+          <ul style="margin:4px 0 0 16px;padding:0;color:var(--muted)">
+            ${f.sourceTracks.map(tr => `<li style="margin:2px 0"><code>${esc(tr.musanTrackId || tr.id)}</code> — ${tr.sourceUrl ? `<a href="${esc(tr.sourceUrl)}" target="_blank" rel="noopener">${esc(tr.title)}</a>` : esc(tr.title)} by ${esc(tr.artist)} (${esc(tr.genre)}, ${tr.licenseUrl ? `<a href="${esc(tr.licenseUrl)}" target="_blank" rel="noopener">${esc(tr.license)}</a>` : esc(tr.license)})</li>`).join("")}
+          </ul>
+        </div>` : (f.sourceAssets ? `<div class="subtitle">合成源: <code>${esc(f.sourceAssets.join(", "))}</code></div>` : "")}
     </div>`;
   }
   html += `</div>`;

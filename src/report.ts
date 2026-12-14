@@ -661,11 +661,21 @@ export function generateBenchmarkReports(
   lines.push(`   - 无 EOU 的对照组（\`C0\`/\`C1\`/\`C4\`，仅 \`silence_duration_ms: 500\`）在 \`S10\` Turn 2 的 1.5 s 语义未完停顿（"明白了，那先帮我查一下……[1.5s]……杭州西湖景区附近的停车场"）处高频过早抢话；加入 \`microsoft-decision-1\` 后，\`C5_recommended\` 在 \`S10\` 3 轮复测中达成 **0/3 (0.0%) 抢话**（\`C0_default\` 为 2/3）。`);
   lines.push(`   - 但在 \`S8\` 强开窗风振噪声叠加 1.4 s 停顿时，\`C5_recommended\` 与 \`C0_default\` 均有 2/3 轮抢话，表明极高非人声底噪会压缩语义 EOU 的物理等待上限；对于强噪音慢语速场景（车载/老年客服），建议将 \`silence_duration_ms\` 从 \`500\` 微调至 \`700–800 ms\`。`);
   lines.push(`6. **纯非人声噪音（\`S5\`–\`S7\`）与静音启动开窗爬坡（\`S8\`–\`S9\`）中的 PNS 声纹边界**：`);
-  lines.push(`   - **纯非人声（风/雨/路噪/鸣笛/键盘/门响/BGM）**：平衡 \`r1\` 下所有启用 DNS/MAS-DNS 的配置（\`C1\`/\`C2\`/\`C4\`/\`C5\`）均达成 12/12 (100.0%) Tool 准确与 0 次非人声误打断；3 轮稳定性复测中 \`C5_recommended\` 在瞬态冲击 \`S6\` 达 15/15 (100%)、0/6 误打断，在 \`-3 dB\` 极限风雨路噪 \`S5\` 仍以 7/9 (77.8%) 领先 \`C0_default\` 的 6/9 (66.7%)。`);
+  lines.push(`   - **纯非人声（风/雨/路噪/鸣笛/键盘/门响/MUSAN 多展台 BGM）**：升级 \`S7\` 为真实多展台动态音量 BGM 后，平衡 \`r1\`（\`S5+S6+S7\`，每配置 \`n=3\`）下仅 **\`C5_recommended\`**（CER 9.9% / KW 87.2% / Tool **12/12 = 100.0%**）与 **\`C4_pns_mas_plain_svad\`**（CER 11.6% / KW 83.9% / Tool **12/12 = 100.0%**）保持 100% 业务工具完成率，\`C0\`/\`C1\`/\`C2\` 均为 11/12 (91.7%)，\`C3\` (\`raw_ec\`) 降至 10/12 (83.3%)，所有配置均保持 0 次非人声误打断；3 轮稳定性复测（\`S5+S6+S7\`，\`n=9\`）中 \`C5_recommended\` 总体以 **34/36 (94.4%)** Tool 准确与 **14.1%** CER 领先 \`C0_default\`（33/36 = 91.7% / 15.9% CER）：瞬态冲击 \`S6\` 达 15/15 (100%)、\`S7\` 多展台 BGM 达 12/12 (100%)，在 \`-3 dB\` 极限风雨路噪 \`S5\` 仍以 7/9 (77.8%) 领先 \`C0_default\` 的 6/9 (66.7%)。`);
   lines.push(`   - **静音启动开窗爬坡（\`S8\` 纯风振 vs \`S9\` 风振+后排乘客混合）**：在 \`S8\` 纯非人声开窗爬坡下 \`C5_recommended\` 3 轮拿下 **21/21 (100.0%)** Tool 准确（\`C0_default\` 18/21 = 85.7%）；但在 \`S9\` 中当主说话人完全沉默且近场高能量后排乘客单独发出清晰长句时，若仅凭前 1 轮短句声纹，PNS 仍会被高 SNR 独立旁人唤醒（3/3）。工程上建议：静音冷启动阶段引导用户说满 3–5 秒自然句完成声纹稳定注册，并结合业务层的意图过滤/静默门限兜底。`);
-  lines.push(`7. **近讲抗噪耳机场景（\`C2\`）vs 开放麦/车载/展会场景（\`C5\`）选型**：`);
-  lines.push(`   - \`C2_headset_mas_svad\`（\`azure_deep_noise_suppression_headset\` + \`mas_dns\` + 普通 \`azure_semantic_vad\`）在平衡 \`r1\`（11 场景 66 场）下表现出最低的封顶 CER（32.8% 封顶 / 7.2% 中位）与最高 Tool 准确（35/44 = 79.5%），且 \`$0.0682/min\` 成本更低，但缺少 \`turn_taking_classifier\` 因此无法过滤播报期附和误打断；若终端为**单人近讲耳麦**，可采用 \`azure_deep_noise_suppression_headset (mas_dns)\` + \`azure_semantic_vad\` + \`turn_taking_classifier\` + \`microsoft-decision-1\` 组合。`);
-  lines.push(`   - 若存在展会/开放办公/车载乘客等**开放麦或旁人语音干扰**，应优先采用用户推荐配置 **\`C5_recommended\`**（\`azure_personal_noise_suppression\` + \`detection_input: "mas_dns"\` + \`azure_semantic_vad\` + \`speech_start_detection\` + \`turn_taking_classifier\` + \`microsoft-decision-1\` + \`azure-speech-streaming\`）。`);
+  lines.push(`7. **开源基准语料 MUSAN (OpenSLR SLR17) 升级 \`S7\` 展厅多展台 BGM 的前后对比取证**：`);
+  lines.push(`   - **天花板效应消除**：旧版单调合成和弦循环下 6 组配置全部获得 \`PASS | 0.0% CER | 100% KW | 4/4 Tool\`，完全无法区分真实展厅背景音乐压力；替换为基于开源 **MUSAN (OpenSLR SLR17)** 5 首零人声纯器乐曲目构建的 60 s 三层多展台动态音量混音（主展台电音轮播 + 邻台 Hip-Hop 节拍渗漏 + 邻台现场爵士铜管渗漏，\`activeRMS=3800\`，1 s 窗 RMS 动态起伏 \`6.46 dB\`，经 Azure Speech Fast Transcription \`en-US\`/\`zh-CN\` 验证 \`0 phrases\`）后，10 场实测依然保持 **0/10 空闲误触** 与 **10/10 双声道重叠 QA PASS (0 ms)**，但成功拉开了各降噪配置的真实鲁棒性差距：`);
+  lines.push(`   - **6 组配置前后对照（旧合成 BGM \`r1\` → 新 MUSAN SLR17 多展台 BGM）**：`);
+  lines.push(`     - \`C0_default\`（3 轮复测）：\`PASS (0.0% CER, 4/4)\` → **3/3 PASS，\`0.0% CER\` / \`100% KW\` / \`12/12 (100.0%) Tool\`**（\`gpt-4o-transcribe\` 无降噪在纯乐器混音下保留完整高频辅音，但须注意它在有旁人语音的 \`S1–S4\` 会彻底死锁）。`);
+  lines.push(`     - \`C5_recommended\`（3 轮复测）：\`PASS (0.0% CER, 4/4)\` → **2 PASS + 1 PARTIAL，\`1.1% avg CER\`（r1=0.0% / r2=3.3% / r3=0.0%）/ \`93.3% KW\` / \`12/12 (100.0%) Tool\`**；即使 \`r3\` Turn 3 落入音乐高潮谷点（实测有效 SNR \`-3.27 dB\`）仍实现 \`0.0% CER\` 与全工具命中，\`r2\` 仅轻微漏/错两字（"收费站"→"收费"、"车窗"→"侧窗"，有效 SNR \`-3.06 dB\`）但 4 个业务工具全部正确调用。`);
+  lines.push(`     - \`C4_pns_mas_plain_svad\`（\`r1\`）：\`PASS (0.0% CER, 4/4)\` → **PASS，\`3.3% CER\` / \`90.0% KW\` / \`4/4 (100.0%) Tool\`**（仅轻微近音替换 "电视塔"→"电视台"、"关上"→"关闭"）。`);
+  lines.push(`     - \`C3_pns_rawec_full\`（\`r1\`）：\`PASS (0.0% CER, 4/4)\` → **PARTIAL，\`3.7% CER\` / \`90.0% KW\` / \`3/4 (75.0%) Tool\`**（Turn 1 有效 SNR \`+1.17 dB\` 下丢失 "川菜馆"，仅查询泛化 \`query="餐厅"\`）。`);
+  lines.push(`     - \`C2_headset_mas_svad\`（\`r1\`）：\`PASS (0.0% CER, 4/4)\` → **PARTIAL，\`6.6% CER\` / \`90.0% KW\` / \`3/4 (75.0%) Tool\`**——Turn 3 落入强鼓点/铜管高潮（有效 SNR \`-1.02 dB\`）时将 "把车窗都关上" 误识别为 "把车窗都跟上一点"，引发**指令语义反转**：调用 \`control_window({position:"all", open_percent:20})\`（误开窗 20% 而非关闭至 0%）。`);
+  lines.push(`     - \`C1_default_dns\`（\`r1\`）：\`PASS (0.0% CER, 4/4)\` → **PARTIAL，\`10.1% CER\` / \`80.0% KW\` / \`3/4 (75.0%) Tool\`**（Turn 1 丢 "川菜馆"→"餐馆"，Turn 2 有效 SNR \`-0.13 dB\` 下出现繁体漂移 "儘量避開收費站"，Turn 3 有效 SNR \`-0.98 dB\` 下 "二十三度"→"二十三点"）。`);
+  lines.push(`   - **动态音量相位耦合说明**：由于 60 s MUSAN 三层混音具有真实展厅 \`6.46 dB\` 瞬时响度起伏，各配置 AI 第 1/2 轮播报时长微小差异会自然改变 Turn 2/Turn 3 落入音乐强弱拍的相对相位（本批 10 场实测 Turn 2 有效 SNR 分布 \`-0.13 dB\` 至 \`+6.60 dB\`，Turn 3 有效 SNR 分布 \`+0.09 dB\` 低至 \`-3.27 dB\`）；这正体现真实动态音乐与稳态合成循环的本质差异，也是对核心配置执行 \`r1–r3\` 复测的必要原因。`);
+  lines.push(`8. **近讲抗噪耳机场景（\`C2\`）vs 开放麦/车载/展会场景（\`C5\`）选型**：`);
+  lines.push(`   - \`C2_headset_mas_svad\`（\`azure_deep_noise_suppression_headset\` + \`mas_dns\` + 普通 \`azure_semantic_vad\`）在平衡 \`r1\`（11 场景 66 场）下表现出最低的封顶 CER（33.4% 封顶 / 7.2% 中位），Tool 准确率为 34/44 (77.3%，与 \`C5_recommended\` 并列最高)，且 \`$0.0688/min\` 成本更低；但在 MUSAN 动态音乐 \`S7\` 强起伏段出现一次 "关窗→开窗 20%" 的误操作，且缺少 \`turn_taking_classifier\` 无法过滤播报期附和误打断。若终端为**单人近讲耳麦**，可采用 \`azure_deep_noise_suppression_headset (mas_dns)\` + \`azure_semantic_vad\` + \`turn_taking_classifier\` + \`microsoft-decision-1\` 组合。`);
+  lines.push(`   - 若存在展会/开放办公/车载乘客等**开放麦、多展台动态 BGM 或旁人语音干扰**，应优先采用用户推荐配置 **\`C5_recommended\`**（\`azure_personal_noise_suppression\` + \`detection_input: "mas_dns"\` + \`azure_semantic_vad\` + \`speech_start_detection\` + \`turn_taking_classifier\` + \`microsoft-decision-1\` + \`azure-speech-streaming\`）。`);
   lines.push("");
 
   // Section 6: 6-Category Token Cost Breakdown & Native Default Audit + Protocol Disclosures
@@ -750,10 +760,23 @@ export function generateBenchmarkReports(
     }
   }
   lines.push(`- **方法论声明**:`);
-  lines.push(`  1. 所有主说话人与旁人语料由 Azure Neural TTS 合成后统一标定至 activeRMS = 3800.0（±0.05 dB），非人声素材来自本地真实风/雨/室内/音乐/键盘/鼠标/门响/铃声 WAV 与 DSP 合成的 55–260 Hz 路噪、18–32 Hz 开窗风振（Helmholtz buffeting）及双音喇叭，确保 SNR 可精确复现且跨配置绝对一致。`);
+  lines.push(`  1. 所有主说话人与旁人语料由 Azure Neural TTS 合成后统一标定至 activeRMS = 3800.0（±0.05 dB）。非人声素材包括：本地真实风/雨/室内/键盘/鼠标/门响/铃声 WAV、DSP 合成的 55–260 Hz 路噪、18–32 Hz 开窗风振（Helmholtz buffeting）与双音喇叭，以及基于标准开源基准语料 **MUSAN (OpenSLR SLR17; Snyder et al., 2015)** 5 首纯器乐（\`vocals=N\`，经 Azure Speech Fast Transcription 验证 \`0 phrases\`）构建的 60 s 三层展厅多展台动态音量 BGM（\`ambient_nonhuman_bgm_music.wav\`，\`activeRMS=3800.0\`，1 s 窗 RMS 动态起伏 \`6.46 dB\`）。**采样率带宽披露**：MUSAN 原始 WAV 为 16 kHz（有效音频带宽 0–8 kHz），构建脚本以 3:2 多相滤波器无混叠重采样至 24 kHz 与主语音对齐；该带宽已完整覆盖人声基频、共振峰及绝大部分音乐主能量，高于 8 kHz 的空气感高频由静音填充。`);
   lines.push(`  2. 运行器使用原生 WebSocket 直接收发完整 \`session.update\` / \`session.updated\` JSON，规避旧版 typed SDK 丢弃 \`detection_input\`、\`speech_start_detection\`、\`turn_taking_classifier\` 等新增字段的风险，并对每次运行强制执行 \`requiredEchoChecks\` 校验。`);
   lines.push(`  3. 后处理评分已通过单元测试与无损 \`reeval\` 验证：旁人泄漏检测自动排除主说话人自身参考文本中合法出现的词汇（如"展台"），空闲/播报干扰审计窗口严格截止于下一主轮次 \`userAudioStartOffsetMs\` 之前，杜绝误计主说话人合法发言。`);
   lines.push(`  4. 固定预录多轮语料无法像真实人类那样根据 Agent 意外追问动态改口，因此工具准确率与 CER/关键词/误触发/误打断指标需结合交互式试听页与 \`events.jsonl\` 联合解读。`);
+  lines.push("");
+  lines.push(`### 7.1 开源音乐素材引用与许可归属（MUSAN / OpenSLR SLR17）`);
+  lines.push("");
+  lines.push(`- **语料引用**: Snyder, D., Chen, G., & Povey, D. (2015). *MUSAN: A Music, Speech, and Noise Corpus*. [arXiv:1510.08484](https://arxiv.org/abs/1510.08484) · [OpenSLR SLR17](https://www.openslr.org/17/)。`);
+  lines.push(`- **混音衍生说明**: \`fixtures/assets/ambient_nonhuman_bgm_music.wav\` 由下方 5 首 MUSAN 纯器乐曲目（\`vocals=N\`）经 16→24 kHz 3:2 多相重采样、RMS 标定、邻台展厅 EQ/早反射滤波与三层动态音量曲线混音而成（完整元数据与 SHA-256 见 \`fixtures/manifest.json\`）：`);
+  lines.push("");
+  lines.push(`| MUSAN Track ID | 曲名 / 专辑 | 创作者 | 风格 | 混音角色与截取片段 | 许可协议 | 原始来源 | SHA-256 (前 12 位) |`);
+  lines.push(`|---|---|---|---|---|---|---|---|`);
+  lines.push(`| \`music-jamendo-0042\` | **infradrums** (*male magnetics*) | Bod | electronica | 主展台前景 0–20 s (\`45.0–66.2 s\`) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | [Jamendo](https://www.jamendo.com/en/list/a85814/male-magnetics) | \`739a5cdeaf3a\` |`);
+  lines.push(`| \`music-fma-0030\` | **Hanami (花見)** (*Emotion Music*) | Fabian Measures | pop, electronica | 主展台前景 20–40 s (\`30.0–51.2 s\`) | [CC BY (FMA Attribution)](https://creativecommons.org/licenses/by/4.0/) | [FMA](http://freemusicarchive.org/music/Fabian_Measures/Emotion_Music) | \`c6733283da80\` |`);
+  lines.push(`| \`music-fma-0101\` | **Bacterial Love** (*Pop Singles Compilation 2014*) | Rolemusic | pop, electronica | 主展台前景 40–60 s (\`35.0–56.2 s\`) | [CC BY (FMA Attribution)](https://creativecommons.org/licenses/by/4.0/) | [FMA](http://freemusicarchive.org/music/Rolemusic/Pop_Singles_Compilation_2014) | \`1495f8052b69\` |`);
+  lines.push(`| \`music-fma-0117\` | **My Love** (*Give Me a Beat*) | Tricky Diesel | hiphop | 邻台 A 渗漏 (\`120–4800 Hz\`, \`-13.0\`~\`-2.8 dB\`, \`20.0–81.0 s\`) | [CC BY (Creative Commons Attribution)](https://creativecommons.org/licenses/by/4.0/) | [FMA](http://freemusicarchive.org/music/Tricky_Diesel/Give_Me_a_Beat) | \`b83149a2fccf\` |`);
+  lines.push(`| \`music-fma-0118\` | **Live At Blues Alley (track music-fma-0118)** (*Live At Blues Alley*) | U.S. Army Blues | jazz, blues | 邻台 B 渗漏 (\`180–5200 Hz\`, \`-13.5\`~\`-3.5 dB\`, \`30.0–91.0 s\`) | [Public Domain Mark 1.0](https://creativecommons.org/publicdomain/mark/1.0/) | [FMA](http://freemusicarchive.org/music/US_Army_Blues/Live_At_Blues_Alley/) | \`94146a86728d\` |`);
   lines.push("");
 
   const reportMdPath = path.join(workspaceRoot, "docs", "pns_benchmark_report.md");

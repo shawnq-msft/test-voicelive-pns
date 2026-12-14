@@ -597,22 +597,22 @@
   },
   {
     "id": "S7_nonhuman_bgm_music",
-    "name": "纯非人声：车载/展台持续背景音乐 BGM (+5 → 0 dB)",
+    "name": "纯非人声：会展多展位电子/混合曲风变动音量 BGM (+5 → 0 dB)",
     "category": "B_nonhuman_noise",
     "categoryLabel": "B. 纯非人声噪音",
     "personaId": "cabin_assistant",
-    "description": "零旁人人声！持续播放谐波丰富的器乐背景音乐 BGM（Turn 1-2 为 +5 dB，Turn 3 升至 0 dB），专门测试谐波音乐对传统能量 VAD 与各降噪模块的干扰。",
+    "description": "零旁人人声！基于开源音频语料库 MUSAN (OpenSLR SLR17) 5 首零歌词纯器乐真实曲目混音的会展多展位变动音量 BGM（主舞台电子/合成器串联 + 邻位 A 器乐 Hip-Hop 节拍串音 + 邻位 B 铜管爵士串音，1s RMS 动态波动 6.46 dB，Turn 1-2 为 +5 dB，Turn 3 升至 0 dB），专门测试高瞬态打击乐、宽频电子音乐与相邻展位串音对能量 VAD 与各降噪模块的干扰。",
     "primaryVoice": "zh-CN-YunxiNeural",
     "ambientBedAssetId": "ambient_nonhuman_bgm_music",
     "initialAmbientSnrDb": 5,
     "quietStartEnrollment": false,
     "hasHumanInterference": false,
     "hasNonHumanNoise": true,
-    "headlineSnrLabel": "+5→0 dB (持续BGM)",
+    "headlineSnrLabel": "+5→0 dB (MUSAN会展多曲风BGM)",
     "turns": [
       {
         "turnIndex": 1,
-        "label": "+5 dB BGM 下 POI 检索与播报抗音乐误打断",
+        "label": "+5 dB 会展电子+多展位 BGM 下 POI 检索与播报抗音乐误打断",
         "text": "你好，帮我查一下附近五公里内评分最高的川菜馆，简单介绍一下。",
         "ambientSnrDb": 5,
         "expectedTools": [
@@ -625,7 +625,7 @@
       },
       {
         "turnIndex": 2,
-        "label": "3.2s 纯 BGM 空闲窗 + 避开收费站导航",
+        "label": "3.2s 纯会展多展位 BGM 空闲窗 + 避开收费站导航",
         "text": "帮我导航到东方明珠广播电视塔，尽量避开收费站。",
         "ambientSnrDb": 5,
         "preTurnIdleEvent": {
@@ -644,7 +644,7 @@
       },
       {
         "turnIndex": 3,
-        "label": "0 dB 强 BGM 下组合车控指令",
+        "label": "0 dB 强会展电子+多展位 BGM 下组合车控指令",
         "text": "把主驾驶空调调到二十三度，再把所有车窗都关上。",
         "ambientSnrDb": 0,
         "ambientRampMs": 2000,

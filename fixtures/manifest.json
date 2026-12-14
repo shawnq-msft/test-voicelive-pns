@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14T04:23:51.403762+00:00",
+  "generatedAt": "2026-12-14T08:59:34.556294+00:00",
   "sampleRate": 24000,
   "referencePrimaryActiveRms": 3800.0,
   "assets": {
@@ -602,12 +602,130 @@
       "kind": "ambient_bed",
       "sampleRate": 24000,
       "durationMs": 60000,
-      "activeRms": 3800.0,
-      "fullRms": 3737.39,
-      "peakAbs": 16889.93,
+      "activeRms": 3799.97,
+      "fullRms": 3796.41,
+      "peakAbs": 28332.31,
+      "license": "CC BY 3.0 / CC BY (FMA Attribution) / Public Domain Mark 1.0 (derived from 5 MUSAN OpenSLR SLR17 tracks)",
+      "licenseUrl": "https://www.openslr.org/17/",
+      "attribution": "Derived from MUSAN (OpenSLR SLR17; Snyder et al., 2015, arXiv:1510.08484) (native 16 kHz mono polyphase-resampled 3:2 to 24 kHz mono, 60s multi-booth electronic + mixed-genre varying-volume hall mix, activeRMS=3800): music-jamendo-0042 \"infradrums\" by Bod (electronica, CC BY 3.0, https://www.jamendo.com/en/list/a85814/male-magnetics); music-fma-0030 \"Hanami (花見)\" by Fabian Measures (pop,electronica, CC BY (FMA Attribution License), http://freemusicarchive.org/music/Fabian_Measures/Emotion_Music); music-fma-0101 \"Bacterial Love\" by Rolemusic (pop,electronica, CC BY (FMA Attribution License), http://freemusicarchive.org/music/Rolemusic/Pop_Singles_Compilation_2014); music-fma-0117 \"My Love\" by Tricky Diesel (hiphop, CC BY (Creative Commons Attribution License), http://freemusicarchive.org/music/Tricky_Diesel/Give_Me_a_Beat); music-fma-0118 \"Live At Blues Alley (track music-fma-0118)\" by U.S. Army Blues (jazz,blues, Public Domain Mark 1.0, http://freemusicarchive.org/music/US_Army_Blues/Live_At_Blues_Alley/).",
       "sourceAssets": [
-        "bgm/bgm_epic.wav",
-        "bgm/bgm_tension.wav"
+        "MUSAN music-jamendo-0042: \"infradrums\" by Bod (electronica, CC BY 3.0) [foreground_main_booth_driving_electronica]",
+        "MUSAN music-fma-0030: \"Hanami (花見)\" by Fabian Measures (pop,electronica, CC BY (FMA Attribution License)) [foreground_main_booth_bright_synth_pop_electronica]",
+        "MUSAN music-fma-0101: \"Bacterial Love\" by Rolemusic (pop,electronica, CC BY (FMA Attribution License)) [foreground_main_booth_upbeat_electro_pop_synth]",
+        "MUSAN music-fma-0117: \"My Love\" by Tricky Diesel (hiphop, CC BY (Creative Commons Attribution License)) [neighbor_booth_a_instrumental_hiphop_beat_bleed]",
+        "MUSAN music-fma-0118: \"Live At Blues Alley (track music-fma-0118)\" by U.S. Army Blues (jazz,blues, Public Domain Mark 1.0) [neighbor_booth_b_live_brass_jazz_lounge_bleed]"
+      ],
+      "sourceTracks": [
+        {
+          "id": "musan_jamendo_0042",
+          "dataset": "MUSAN (OpenSLR SLR17; Snyder et al., 2015, arXiv:1510.08484)",
+          "musanTrackId": "music-jamendo-0042",
+          "musanPath": "music/jamendo/music-jamendo-0042.wav",
+          "parquetShard": "train-00005-of-00010.parquet",
+          "title": "infradrums",
+          "artist": "Bod",
+          "album": "male magnetics",
+          "genre": "electronica",
+          "sourceUrl": "https://www.jamendo.com/en/list/a85814/male-magnetics",
+          "license": "CC BY 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+          "role": "foreground_main_booth_driving_electronica",
+          "nativeSampleRateHz": 16000,
+          "excerptRangeSec": [
+            45.0,
+            66.2
+          ],
+          "sha256": "739a5cdeaf3ab29e0d8b7778dcd7139f846c9c355305d0a1b85ae7d7313d0f15",
+          "modifications": "Extracted 16 kHz mono WAV from MUSAN SLR17, polyphase-resampled 3:2 to 24 kHz mono, RMS-normalized, hall-EQ/reflection filtered (neighbor booths) & dynamic-volume mixed into 60s bed."
+        },
+        {
+          "id": "musan_fma_0030",
+          "dataset": "MUSAN (OpenSLR SLR17; Snyder et al., 2015, arXiv:1510.08484)",
+          "musanTrackId": "music-fma-0030",
+          "musanPath": "music/fma/music-fma-0030.wav",
+          "parquetShard": "train-00000-of-00010.parquet",
+          "title": "Hanami (花見)",
+          "artist": "Fabian Measures",
+          "album": "Emotion Music",
+          "genre": "pop,electronica",
+          "sourceUrl": "http://freemusicarchive.org/music/Fabian_Measures/Emotion_Music",
+          "license": "CC BY (FMA Attribution License)",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+          "role": "foreground_main_booth_bright_synth_pop_electronica",
+          "nativeSampleRateHz": 16000,
+          "excerptRangeSec": [
+            30.0,
+            51.2
+          ],
+          "sha256": "c6733283da80c1c88bfe8ef252f4fa34e86f6f7f6d1e5ef69693a98adb34011c",
+          "modifications": "Extracted 16 kHz mono WAV from MUSAN SLR17, polyphase-resampled 3:2 to 24 kHz mono, RMS-normalized, hall-EQ/reflection filtered (neighbor booths) & dynamic-volume mixed into 60s bed."
+        },
+        {
+          "id": "musan_fma_0101",
+          "dataset": "MUSAN (OpenSLR SLR17; Snyder et al., 2015, arXiv:1510.08484)",
+          "musanTrackId": "music-fma-0101",
+          "musanPath": "music/fma/music-fma-0101.wav",
+          "parquetShard": "train-00001-of-00010.parquet",
+          "title": "Bacterial Love",
+          "artist": "Rolemusic",
+          "album": "Pop Singles Compilation 2014",
+          "genre": "pop,electronica",
+          "sourceUrl": "http://freemusicarchive.org/music/Rolemusic/Pop_Singles_Compilation_2014",
+          "license": "CC BY (FMA Attribution License)",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+          "role": "foreground_main_booth_upbeat_electro_pop_synth",
+          "nativeSampleRateHz": 16000,
+          "excerptRangeSec": [
+            35.0,
+            56.2
+          ],
+          "sha256": "1495f8052b6971616526cc3d646b28000b22bdcc03e21d0a0a4f8121795839b7",
+          "modifications": "Extracted 16 kHz mono WAV from MUSAN SLR17, polyphase-resampled 3:2 to 24 kHz mono, RMS-normalized, hall-EQ/reflection filtered (neighbor booths) & dynamic-volume mixed into 60s bed."
+        },
+        {
+          "id": "musan_fma_0117",
+          "dataset": "MUSAN (OpenSLR SLR17; Snyder et al., 2015, arXiv:1510.08484)",
+          "musanTrackId": "music-fma-0117",
+          "musanPath": "music/fma/music-fma-0117.wav",
+          "parquetShard": "train-00001-of-00010.parquet",
+          "title": "My Love",
+          "artist": "Tricky Diesel",
+          "album": "Give Me a Beat",
+          "genre": "hiphop",
+          "sourceUrl": "http://freemusicarchive.org/music/Tricky_Diesel/Give_Me_a_Beat",
+          "license": "CC BY (Creative Commons Attribution License)",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+          "role": "neighbor_booth_a_instrumental_hiphop_beat_bleed",
+          "nativeSampleRateHz": 16000,
+          "excerptRangeSec": [
+            20.0,
+            81.0
+          ],
+          "sha256": "b83149a2fccfe75e949210ece4103088a5a87f9b5463e8faa8abfded21eca525",
+          "modifications": "Extracted 16 kHz mono WAV from MUSAN SLR17, polyphase-resampled 3:2 to 24 kHz mono, RMS-normalized, hall-EQ/reflection filtered (neighbor booths) & dynamic-volume mixed into 60s bed."
+        },
+        {
+          "id": "musan_fma_0118",
+          "dataset": "MUSAN (OpenSLR SLR17; Snyder et al., 2015, arXiv:1510.08484)",
+          "musanTrackId": "music-fma-0118",
+          "musanPath": "music/fma/music-fma-0118.wav",
+          "parquetShard": "train-00001-of-00010.parquet",
+          "title": "Live At Blues Alley (track music-fma-0118)",
+          "artist": "U.S. Army Blues",
+          "album": "Live At Blues Alley",
+          "genre": "jazz,blues",
+          "sourceUrl": "http://freemusicarchive.org/music/US_Army_Blues/Live_At_Blues_Alley/",
+          "license": "Public Domain Mark 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+          "role": "neighbor_booth_b_live_brass_jazz_lounge_bleed",
+          "nativeSampleRateHz": 16000,
+          "excerptRangeSec": [
+            30.0,
+            91.0
+          ],
+          "sha256": "94146a86728df27d2539f3075be0c38a7d189c83427ad0f214bf165df82aae80",
+          "modifications": "Extracted 16 kHz mono WAV from MUSAN SLR17, polyphase-resampled 3:2 to 24 kHz mono, RMS-normalized, hall-EQ/reflection filtered (neighbor booths) & dynamic-volume mixed into 60s bed."
+        }
       ]
     },
     "ambient_car_window_buffeting": {

@@ -234,14 +234,19 @@ async function main() {
   fs.mkdirSync(AUDIO_OUT_DIR, { recursive: true });
   fs.mkdirSync(PER_RUN_OUT_DIR, { recursive: true });
 
-  // 1. Transcode all 88 stereo WAVs -> 64kbps dual-channel MP3 (L=AI, R=Noisy Mic)
+  // 1. Transcode all stereo WAVs -> 64kbps dual-channel MP3 (L=AI, R=Noisy Mic), re-encoding if WAV is newer
   await runPool(folders, CONCURRENCY, async (folder) => {
     const inWav = path.join(RUN_DIR, folder, "recording_stereo.wav");
     const outMp3 = path.join(AUDIO_OUT_DIR, `${folder}.mp3`);
     if (!fs.existsSync(inWav)) {
       throw new Error(`Missing WAV: ${inWav}`);
     }
-    if (!FORCE_AUDIO && fs.existsSync(outMp3) && fs.statSync(outMp3).size > 1024) {
+    if (
+      !FORCE_AUDIO &&
+      fs.existsSync(outMp3) &&
+      fs.statSync(outMp3).size > 1024 &&
+      fs.statSync(outMp3).mtimeMs >= fs.statSync(inWav).mtimeMs
+    ) {
       return;
     }
     await transcodeWavToMp3(inWav, outMp3);
@@ -372,7 +377,7 @@ async function main() {
       .map((x) => x.run),
   );
 
-  // Fixture audition metadata (all 51 calibrated 24kHz WAV assets in fixtures/assets/)
+  // Fixture audition metadata (all calibrated 24kHz WAV assets in fixtures/assets/)
   const fixtureMeta = Object.entries(manifest.assets).map(([id, a]) => ({
     id,
     kind: a.kind,
@@ -383,6 +388,10 @@ async function main() {
     voice: a.voice ?? null,
     text: a.text ?? null,
     sourceAssets: a.sourceAssets ?? null,
+    license: a.license ?? null,
+    licenseUrl: a.licenseUrl ?? null,
+    attribution: a.attribution ?? null,
+    sourceTracks: a.sourceTracks ?? null,
   }));
 
   const playerData = {

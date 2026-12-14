@@ -160,6 +160,28 @@ export interface AudioFixtureEntry {
     afterClause: string;
   }>;
   sourceAssets?: string[];
+  license?: string;
+  licenseUrl?: string;
+  attribution?: string;
+  sourceTracks?: Array<{
+    id: string;
+    dataset: string;
+    musanTrackId: string;
+    musanPath: string;
+    parquetShard: string;
+    title: string;
+    artist: string;
+    album: string;
+    genre: string;
+    sourceUrl: string;
+    license: string;
+    licenseUrl: string;
+    role: string;
+    nativeSampleRateHz: number;
+    excerptRangeSec: [number, number];
+    sha256: string;
+    modifications: string;
+  }>;
 }
 
 export interface FixtureManifest {
