@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+/node_modules/
+/dist/
+/runs/
+/fixtures/tts_cache/
+*.log
+__pycache__/
+*.pyc

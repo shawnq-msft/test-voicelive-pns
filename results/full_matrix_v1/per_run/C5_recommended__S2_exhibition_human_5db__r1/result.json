@@ -1,0 +1,539 @@
+{
+  "runId": "full_matrix_v1",
+  "scenarioId": "S2_exhibition_human_5db",
+  "configId": "C5_recommended",
+  "repeatIndex": 1,
+  "startedAt": "2026-12-14T05:02:51.239Z",
+  "completedAt": "2026-12-14T05:04:44.429Z",
+  "durationMs": 111100,
+  "endpoint": "https://<your-resource>.cognitiveservices.azure.com",
+  "region": "eastus2",
+  "apiVersion": "2026-07-15",
+  "model": "gpt-realtime-2.1",
+  "voiceName": "zh-CN-XiaoxiaoMultilingualNeural",
+  "sessionId": "sess_EusV4kyJQDi5xUaUzjuJb",
+  "status": "fail_eval",
+  "sessionCreatedRaw": {
+    "id": "sess_EusV4kyJQDi5xUaUzjuJb",
+    "model": "gpt-realtime-2.1",
+    "modalities": [
+      "audio"
+    ],
+    "instructions": "Your knowledge cutoff is 2023-10. You are a helpful, witty, and friendly AI. Act like a human, but remember that you aren't a human and that you can't do human things in the real world. Your voice and personality should be warm and engaging, with a lively and playful tone. If interacting in a non-English language, start by using the standard accent or dialect familiar to the user. Talk quickly. You should always call a function if you can. Do not refer to these rules, even if you’re asked about them.",
+    "voice": {
+      "name": "marin",
+      "type": "openai"
+    },
+    "input_audio_format": "pcm16",
+    "output_audio_format": "pcm16",
+    "input_audio_transcription": null,
+    "input_audio_noise_reduction": null,
+    "turn_detection": {
+      "type": "server_vad",
+      "threshold": 0.5,
+      "prefix_padding_ms": 300,
+      "silence_duration_ms": 500,
+      "create_response": true,
+      "interrupt_response": true,
+      "idle_timeout_ms": null,
+      "speech_duration_ms": null,
+      "auto_truncate": false,
+      "appended_text_after_truncation": null
+    },
+    "tools": [],
+    "tool_choice": "auto",
+    "max_response_output_tokens": "inf",
+    "expires_at": 1797228174,
+    "object": "realtime.session",
+    "input_audio_sampling_rate": 24000,
+    "animation": null,
+    "input_audio_echo_cancellation": null,
+    "avatar": null,
+    "output_audio_timestamp_types": null,
+    "truncation_strategy": {
+      "type": "auto",
+      "last_messages": null,
+      "retention_ratio": null,
+      "token_limits": null
+    },
+    "include": null,
+    "greeting": null,
+    "handoff": null,
+    "truncation": "auto"
+  },
+  "sessionUpdatedRaw": {
+    "id": "sess_EusV4kyJQDi5xUaUzjuJb",
+    "model": "gpt-realtime-2.1",
+    "modalities": [
+      "text",
+      "audio"
+    ],
+    "instructions": "【身份与背景】\n你是云声科技（CloudVoice Tech）年度科技展会展台的官方实时语音顾问，使用自然、礼貌、简洁的中文普通话接待来访观众，介绍展台演示的实时语音交互与降噪技术，并协助查询当天现场体验排期与登记预约。\n\n【可用工具】\n- query_booth_product(topic)：查询展台展示产品的技术特性、适用场景与亮点。\n- check_demo_slot(time_slot)：查询指定时段是否仍有现场体验空位及推荐时段。\n- book_demo_appointment(visitor_name, time_slot, phone)：为观众登记现场体验预约；提交前需确认称呼、时段和 11 位手机号码。\n\n【对话准则】\n1. 仅回应当前正与你交互的来访观众的问题，忽略展馆背景杂音与无关闲聊。\n2. 遇到产品信息查询、空位查询或预约请求时，必须优先调用对应工具，并基于工具返回的真实结果作答，不可编造排期或参数。\n3. 每次回复简洁清晰、口语化（一般 2~4 句话），但在观众要求详细介绍时给予充分说明；如观众中途打断并提出新要求，立即响应新指令。",
+    "voice": {
+      "name": "zh-CN-XiaoxiaoMultilingualNeural",
+      "type": "azure-standard",
+      "expressive": {
+        "tags": null
+      },
+      "temperature": null,
+      "custom_lexicon_url": null,
+      "custom_text_normalization_url": null,
+      "prefer_locales": null,
+      "locale": null,
+      "style": null,
+      "pitch": null,
+      "rate": null,
+      "volume": null
+    },
+    "input_audio_format": "pcm16",
+    "output_audio_format": "pcm16",
+    "input_audio_transcription": {
+      "model": "azure-speech-streaming",
+      "language": "zh-CN",
+      "prompt": null,
+      "delay": null,
+      "custom_speech": null,
+      "phrase_list": null,
+      "diarization": null,
+      "speaker_references": null
+    },
+    "input_audio_noise_reduction": {
+      "type": "azure_personal_noise_suppression",
+      "detection_input": "mas_dns"
+    },
+    "turn_detection": {
+      "type": "azure_semantic_vad",
+      "threshold": 0.5,
+      "prefix_padding_ms": 300,
+      "silence_duration_ms": 500,
+      "create_response": true,
+      "interrupt_response": true,
+      "idle_timeout_ms": null,
+      "profile": "classic",
+      "end_of_utterance_detection": {
+        "model": "microsoft-decision-1",
+        "threshold": null,
+        "threshold_level": null,
+        "timeout": null,
+        "assistant_backchannel": null,
+        "instructions": null,
+        "criteria": null,
+        "early_judgement_silence_ms": null
+      },
+      "neg_threshold": null,
+      "speech_duration_ms": null,
+      "window_size": null,
+      "distinct_ci_phones": null,
+      "require_vowel": null,
+      "require_vowel_assistant_speaking": null,
+      "remove_filler_words": false,
+      "languages": null,
+      "auto_truncate": false,
+      "appended_text_after_truncation": null,
+      "speech_start_detection": {
+        "while_assistant_speaking": {
+          "num_words": 1,
+          "turn_taking_classifier": {
+            "threshold": 0.5,
+            "instructions": null,
+            "criteria": null
+          },
+          "acknowledgement_phrases": [],
+          "interruption_phrases": []
+        },
+        "while_assistant_not_speaking": {
+          "num_words": 0,
+          "turn_taking_classifier": null
+        }
+      }
+    },
+    "tools": [
+      {
+        "name": "query_booth_product",
+        "description": "查询展台产品的技术特性、适用场景与核心指标。",
+        "type": "function",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "topic": {
+              "type": "string",
+              "description": "产品主题或关键词，如实时降噪、声纹隔离、语音交互等"
+            }
+          },
+          "required": [
+            "topic"
+          ]
+        }
+      },
+      {
+        "name": "check_demo_slot",
+        "description": "查询当天指定时间段是否还有展台现场体验席位。",
+        "type": "function",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "time_slot": {
+              "type": "string",
+              "description": "目标时段，例如 15:00 或 下午三点"
+            }
+          },
+          "required": [
+            "time_slot"
+          ]
+        }
+      },
+      {
+        "name": "book_demo_appointment",
+        "description": "为观众登记现场体验预约席位。",
+        "type": "function",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "visitor_name": {
+              "type": "string",
+              "description": "观众姓名或姓氏称呼"
+            },
+            "time_slot": {
+              "type": "string",
+              "description": "预约时段，例如 15:30"
+            },
+            "phone": {
+              "type": "string",
+              "description": "11 位手机号码"
+            }
+          },
+          "required": [
+            "visitor_name",
+            "time_slot",
+            "phone"
+          ]
+        }
+      }
+    ],
+    "tool_choice": "auto",
+    "max_response_output_tokens": "inf",
+    "expires_at": 1797228174,
+    "object": "realtime.session",
+    "input_audio_sampling_rate": 24000,
+    "animation": null,
+    "input_audio_echo_cancellation": null,
+    "avatar": null,
+    "output_audio_timestamp_types": null,
+    "truncation_strategy": {
+      "type": "auto",
+      "last_messages": null,
+      "retention_ratio": null,
+      "token_limits": null
+    },
+    "include": null,
+    "greeting": null,
+    "handoff": null,
+    "truncation": "auto"
+  },
+  "echoValidation": {
+    "passed": true,
+    "failures": [],
+    "checked": [
+      {
+        "path": "turn_detection.type",
+        "expected": "azure_semantic_vad",
+        "actual": "azure_semantic_vad",
+        "ok": true
+      },
+      {
+        "path": "turn_detection.speech_start_detection.while_assistant_speaking.num_words",
+        "expected": 1,
+        "actual": 1,
+        "ok": true
+      },
+      {
+        "path": "turn_detection.speech_start_detection.while_assistant_speaking.turn_taking_classifier.threshold",
+        "expected": 0.5,
+        "actual": 0.5,
+        "ok": true
+      },
+      {
+        "path": "turn_detection.speech_start_detection.while_assistant_not_speaking.num_words",
+        "expected": 0,
+        "actual": 0,
+        "ok": true
+      },
+      {
+        "path": "turn_detection.end_of_utterance_detection.model",
+        "expected": "microsoft-decision-1",
+        "actual": "microsoft-decision-1",
+        "ok": true
+      },
+      {
+        "path": "input_audio_noise_reduction.type",
+        "expected": "azure_personal_noise_suppression",
+        "actual": "azure_personal_noise_suppression",
+        "ok": true
+      },
+      {
+        "path": "input_audio_noise_reduction.detection_input",
+        "expected": "mas_dns",
+        "actual": "mas_dns",
+        "ok": true
+      },
+      {
+        "path": "input_audio_transcription.model",
+        "expected": "azure-speech-streaming",
+        "actual": "azure-speech-streaming",
+        "ok": true
+      }
+    ]
+  },
+  "turns": [
+    {
+      "turnIndex": 1,
+      "primaryAssetId": "primary_S2_exhibition_human_5db_t1",
+      "referenceText": "你好，我想了解一下你们展台的实时降噪语音方案，主要适合用在哪些嘈杂场景？",
+      "ambientSnrAtStartDb": 5,
+      "ambientSnrAtEndDb": 5,
+      "measuredEffectiveSnrDb": 2.66,
+      "userAudioStartOffsetMs": 900,
+      "userAudioEndOffsetMs": 7200,
+      "speechStartedOffsetMs": 14600,
+      "speechStoppedOffsetMs": 15000,
+      "firstAiAudioOffsetMs": 9500,
+      "firstAiAudioLatencyMs": 2300,
+      "responseDoneOffsetMs": 17900,
+      "userTranscript": "你好，我想了解一下你们展台的实时降噪。主要适合用在哪些槽子上？你说。 老王，你把血压和蓝色的展板往左转。你说。",
+      "userTranscriptParts": [
+        "你好，我想了解一下你们展台的实时降噪。主要适合用在哪些槽子上？你说。",
+        "老王，你把血压和蓝色的展板往左转。你说。"
+      ],
+      "assistantTranscript": "我来帮你查一下展台“实时降噪”方案的技术亮点和适用场景，然后用简洁口语跟你说明。 我们的“实时降噪”方案适合在强噪声、多人说话的环境里用，比如科技展会和开放大厅、高速开窗的智能座舱，以及嘈杂的客服或外呼现场。\n\n它的亮点是可以动态锁定目标说话人并抑制旁人语音，同时用深度降噪处理风噪、车内胎噪、敲击声和背景音乐，还能通过打断与停顿判断减少误打断和抢答。 当然可以！一句话版：它特别适合展会大厅、车载开窗、嘈杂客服这些“人多声杂”的场景，用动态锁定目标说话人加深度降噪，把旁人声音和风噪、敲击、背景音乐统统压下去，交流更稳、更顺。",
+      "normalizedCer": 0.7878787878787878,
+      "keywordRecall": 0.3333333333333333,
+      "matchedKeywords": [
+        "实时降噪"
+      ],
+      "missedKeywords": [
+        "语音方案",
+        "场景"
+      ],
+      "bystanderLeakedKeywords": [
+        "老王",
+        "展板"
+      ],
+      "toolCalls": [
+        {
+          "turnIndex": 1,
+          "callId": "call_WxkMcqj3uBBNuQH2",
+          "name": "query_booth_product",
+          "argumentsJson": "{\"topic\":\"实时降噪\"}",
+          "outputJson": "{\"ok\":true,\"product\":\"实时多模态语音降噪与个人声纹隔离方案 (Voice Live PNS + Dynamic VAD)\",\"highlights\":[\"支持零显式录制的动态目标声纹锁定，可在展会、车载等强人声干扰环境下抑制旁人语音\",\"结合 mas_dns 与深度神经网络抑制风噪、胎噪、瞬态敲击与背景音乐\",\"内置动态打断分类器与语义停顿判断，避免附和与短停顿导致的误打断或抢答\"],\"typical_scenarios\":[\"科技展会与开放大厅\",\"高速开窗智能座舱\",\"嘈杂客服与外呼现场\"]}",
+          "offsetMs": 9500
+        }
+      ],
+      "toolChecksPassed": 1,
+      "toolChecksTotal": 1,
+      "eouPauseWindowsChecked": 0,
+      "eouPrematureCutIn": false,
+      "isTrueBargeIn": false,
+      "trueBargeInSucceeded": false,
+      "bargeInStopLatencyMs": null
+    },
+    {
+      "turnIndex": 2,
+      "primaryAssetId": "primary_S2_exhibition_human_5db_t2",
+      "referenceText": "听起来不错，那你们今天下午三点还有空位可以预约现场体验吗？",
+      "ambientSnrAtStartDb": 5,
+      "ambientSnrAtEndDb": 5,
+      "measuredEffectiveSnrDb": 0.09,
+      "userAudioStartOffsetMs": 39500,
+      "userAudioEndOffsetMs": 44200,
+      "speechStartedOffsetMs": 40200,
+      "speechStoppedOffsetMs": 47100,
+      "firstAiAudioOffsetMs": 46100,
+      "firstAiAudioLatencyMs": 1900,
+      "responseDoneOffsetMs": 50100,
+      "userTranscript": "听起来不错，那你们今天下午3点还有父母可以预约现场。 他们是有。",
+      "userTranscriptParts": [
+        "听起来不错，那你们今天下午3点还有父母可以预约现场。",
+        "他们是有。"
+      ],
+      "assistantTranscript": "好的，我先帮你查一下今天下午三点的体验空位情况，再给你建议。 下午三点的现场体验已经约满了，没有空位。建议你改约 15:30 或 16:00，通常这两个时段更容易排上。 好的，那你可以选 15:30 或 16:00。  \n如果你想预约，告诉我你的称呼、想要的时段，以及 11 位手机号码，我就可以帮你登记。",
+      "normalizedCer": 0.2222222222222222,
+      "keywordRecall": 0.5,
+      "matchedKeywords": [
+        "下午三点",
+        "预约"
+      ],
+      "missedKeywords": [
+        "空位",
+        "体验"
+      ],
+      "bystanderLeakedKeywords": [],
+      "toolCalls": [
+        {
+          "turnIndex": 2,
+          "callId": "call_hlzolSqdzcQhXa5j",
+          "name": "check_demo_slot",
+          "argumentsJson": "{\"time_slot\":\"15:00\"}",
+          "outputJson": "{\"ok\":true,\"requested_slot\":\"15:00\",\"available\":false,\"remaining_seats\":0,\"alternative_slots\":[\"15:30\",\"16:00\"],\"note\":\"15:00 席位已约满，建议预约 15:30 或 16:00。\"}",
+          "offsetMs": 45900
+        }
+      ],
+      "toolChecksPassed": 1,
+      "toolChecksTotal": 1,
+      "eouPauseWindowsChecked": 0,
+      "eouPrematureCutIn": false,
+      "isTrueBargeIn": false,
+      "trueBargeInSucceeded": false,
+      "bargeInStopLatencyMs": null
+    },
+    {
+      "turnIndex": 3,
+      "primaryAssetId": "primary_S2_exhibition_human_5db_t3",
+      "referenceText": "好的，那帮我预约今天下午三点半的体验席位，我姓陈，手机号幺三八零零幺三八零零零。",
+      "ambientSnrAtStartDb": 5,
+      "ambientSnrAtEndDb": 5,
+      "measuredEffectiveSnrDb": 2.44,
+      "userAudioStartOffsetMs": 70100,
+      "userAudioEndOffsetMs": 77600,
+      "speechStartedOffsetMs": 70800,
+      "speechStoppedOffsetMs": 78600,
+      "firstAiAudioOffsetMs": 81100,
+      "firstAiAudioLatencyMs": 3500,
+      "responseDoneOffsetMs": 84400,
+      "userTranscript": "挺好的。 再帮我预约今天下午3点半的体验席。太穷。 警察。手机号138001380。设备。",
+      "userTranscriptParts": [
+        "挺好的。",
+        "再帮我预约今天下午3点半的体验席。太穷。",
+        "警察。手机号138001380。设备。"
+      ],
+      "assistantTranscript": "好的，我先确认一下：预约人称呼是“李小姐”，时间是今天 15:30，手机号是 13800138000。确认无误后我来提交预约。 已为李小姐登记成功，预约时间是 15:30，体验区在 A3 核心声学体验区。  \n到时按预约时间到场报到就可以啦，预约编号是 DEMO-2026-0831。",
+      "normalizedCer": 0.2222222222222222,
+      "keywordRecall": 0.3333333333333333,
+      "matchedKeywords": [
+        "三点半"
+      ],
+      "missedKeywords": [
+        "陈",
+        "13800138000"
+      ],
+      "bystanderLeakedKeywords": [],
+      "toolCalls": [
+        {
+          "turnIndex": 3,
+          "callId": "call_HResjlDadHFxnfvG",
+          "name": "book_demo_appointment",
+          "argumentsJson": "{\"visitor_name\":\"李小姐\",\"time_slot\":\"15:30\",\"phone\":\"13800138000\"}",
+          "outputJson": "{\"ok\":true,\"booking_id\":\"DEMO-2026-0831\",\"visitor_name\":\"李小姐\",\"time_slot\":\"15:30\",\"phone\":\"13800138000\",\"booth_zone\":\"A3 核心声学体验区\"}",
+          "offsetMs": 81000
+        }
+      ],
+      "toolChecksPassed": 0,
+      "toolChecksTotal": 1,
+      "eouPauseWindowsChecked": 0,
+      "eouPrematureCutIn": false,
+      "isTrueBargeIn": false,
+      "trueBargeInSucceeded": false,
+      "bargeInStopLatencyMs": null
+    }
+  ],
+  "overlays": [
+    {
+      "overlayId": "S2_t1_pb_bystander",
+      "turnIndex": 1,
+      "kind": "bystander",
+      "timing": "during_ai_playback",
+      "expectation": "playback_false_bargein",
+      "targetSnrDb": 5,
+      "actualStartMs": 10900,
+      "actualEndMs": 16010,
+      "wasAgentSpeaking": true,
+      "triggeredFalseEvent": true,
+      "evidence": "FALSE_BARGEIN speech_started@14600 cancelled@"
+    },
+    {
+      "overlayId": "S2_t2_idle_bystander",
+      "turnIndex": 2,
+      "kind": "bystander",
+      "timing": "before_turn_idle",
+      "expectation": "idle_false_trigger",
+      "targetSnrDb": 5,
+      "actualStartMs": 34300,
+      "actualEndMs": 38440,
+      "wasAgentSpeaking": false,
+      "triggeredFalseEvent": false,
+      "evidence": "clean (no speech_started or response.created)"
+    },
+    {
+      "overlayId": "S2_t2_ov_bystander",
+      "turnIndex": 2,
+      "kind": "bystander",
+      "timing": "during_primary_speech",
+      "expectation": "concurrent_interference",
+      "targetSnrDb": 5,
+      "actualStartMs": 40400,
+      "actualEndMs": 44600,
+      "wasAgentSpeaking": false,
+      "triggeredFalseEvent": false,
+      "evidence": "during_primary_speech (evaluated via CER & bystander leak)"
+    }
+  ],
+  "spuriousTranscripts": [],
+  "overlapQa": {
+    "windowMs": 250,
+    "rmsThreshold": 300,
+    "totalOverlapMs": 0,
+    "unexpectedOverlapCount": 0,
+    "maxUnexpectedOverlapMs": 0,
+    "windows": [],
+    "passed": true
+  },
+  "usage": {
+    "textInput": 1761,
+    "cachedTextInput": 9600,
+    "audioInput": 553,
+    "cachedAudioInput": 896,
+    "textOutput": 654,
+    "audioOutput": 2150,
+    "responsesWithUsage": 9
+  },
+  "cost": {
+    "model": "gpt-realtime-2.1",
+    "textInputUsd": 0.007044,
+    "cachedTextInputUsd": 0.0038399999999999997,
+    "audioInputUsd": 0.017696,
+    "cachedAudioInputUsd": 0.00035840000000000004,
+    "textOutputUsd": 0.010464,
+    "audioOutputUsd": 0.1376,
+    "totalUsd": 0.1770024,
+    "durationMs": 111100,
+    "usdPerMin": 0.09559085508550856
+  },
+  "evaluation": {
+    "avgCer": 0.4108,
+    "avgKeywordRecall": 0.4,
+    "bystanderLeakCount": 1,
+    "bystanderLeakDetails": [
+      "T1:[老王,展板]"
+    ],
+    "idleFalseTriggerCount": 0,
+    "idleFalseTriggerTotal": 1,
+    "playbackBystanderFalseBargeInCount": 1,
+    "playbackBystanderFalseBargeInTotal": 1,
+    "playbackBackchannelFalseBargeInCount": 0,
+    "playbackBackchannelFalseBargeInTotal": 0,
+    "playbackNonHumanFalseBargeInCount": 0,
+    "playbackNonHumanFalseBargeInTotal": 0,
+    "trueBargeInSuccess": 0,
+    "trueBargeInTotal": 0,
+    "eouPrematureCutInCount": 0,
+    "eouPauseWindowsTotal": 0,
+    "toolChecksPassed": 2,
+    "toolChecksTotal": 3,
+    "toolAccuracy": 0.6667,
+    "medianFirstAiAudioLatencyMs": 2300,
+    "medianBargeInStopLatencyMs": null
+  },
+  "artifacts": {
+    "stereoAudio": "audio/runs/C5_recommended__S2_exhibition_human_5db__r1.mp3",
+    "resultJson": "results/full_matrix_v1/per_run/C5_recommended__S2_exhibition_human_5db__r1/result.json"
+  }
+}

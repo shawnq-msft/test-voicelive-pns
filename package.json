@@ -1,0 +1,30 @@
+{
+  "name": "test-voicelive-pns",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Azure Voice Live Personal Noise Suppression (PNS), Dynamic VAD, and Decision-1 EOU Benchmark Suite",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc",
+    "test": "vitest run",
+    "cli": "tsx src/cli.ts",
+    "probe": "tsx src/cli.ts probe",
+    "run:bench": "tsx src/cli.ts run",
+    "report": "tsx src/cli.ts report"
+  },
+  "dependencies": {
+    "@azure/ai-voicelive": "1.0.0-beta.4",
+    "@azure/core-auth": "^1.9.0",
+    "@azure/identity": "^4.6.0",
+    "dotenv": "^17.4.0",
+    "ws": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/ws": "^8.18.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3",
+    "vitest": "^3.0.5"
+  }
+}

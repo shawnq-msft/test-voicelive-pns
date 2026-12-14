@@ -1,0 +1,448 @@
+# Azure Voice Live 降噪（PNS / DNS）、动态 VAD 与语义 EOU 基准测试报告
+
+- **Run ID**: `full_matrix_v1`
+- **生成时间**: 2026-12-14T06:39:50.034Z
+- **Endpoint / Region**: `https://<your-resource>.cognitiveservices.azure.com` (`eastus2`)
+- **API Version / Model / Agent Voice**: `2026-07-15` / `gpt-realtime-2.1` / `zh-CN-XiaoxiaoMultilingualNeural`
+- **总计评测运行**: 98 次多轮实测对话（平衡 6×11 消融矩阵 66 场 + 重点场景 `r2–r3` 稳定性复测 32 场） | 总时长 179.78 分钟 | 总计费（列表价） **$9.5225** | 加权单价 **$0.0530/min**
+- **交互式双声道试听台（GitHub Pages 在线体验）**: [https://shawnq-msft.github.io/test-voicelive-pns/](https://shawnq-msft.github.io/test-voicelive-pns/)（本地镜像：[index.html](../index.html)）
+- **机器可读汇总数据**: [summary.json](../results/full_matrix_v1/summary.json) · [results.csv](../results/full_matrix_v1/results.csv)
+
+## 1. 核心结论：推荐配置 (`C5_recommended`) vs 默认配置 (`C0_default`)
+
+### 1.1 全 11 场景平衡单轮对决（`r1`, 11 场景 × 1 轮，1:1 严格对齐）
+
+| 核心指标 | C0_default (默认配置, n=11) | C5_recommended (推荐配置, n=11) | 差异 (C5 − C0) |
+|---|---:|---:|---|
+| **零响应死锁场次 (0-response / $0)** | 3/11 | **1/11** | -2（C5 少 2 次） |
+| **业务 Tool 调用与槽位准确率 (越高越好)** | 26/44 (59.1%) | **34/44 (77.3%)** | +18.2 pp |
+| **核心槽位/关键词召回率 (越高越好)** | 58.9% | **68.1%** | +9.2 pp |
+| **封顶平均 CER (min(CER,100%), 越低越好)** | 44.9% | **34.6%** | -10.4 pp |
+| **中位 CER / 原始平均 CER** | 43.9% / 44.9% | **28.3%** / 48.4% | 原始受无上限插话转写放大 |
+| **旁人内容泄漏次数 (越低越好)** | 3 *(含 3 场死锁 0 转写)* | **6** | +3（C5 多 3 次） |
+| **空闲期误触发 (旁人/瞬态噪音)** | 1/8 (12.5%) | **2/8 (25.0%)** | +12.5 pp |
+| **AI 播报期总误打断 (越低越好)** | 2/5 (40.0%) | **3/8 (37.5%)** | -2.5 pp |
+| ↳ 播报期旁人插话误打断 | 1/1 (100.0%) | 3/4 (75.0%) | -25.0 pp |
+| ↳ 播报期主说话人附和("嗯好的")误打断 | 1/1 (100.0%) | **0/1 (0.0%)** | -100.0 pp |
+| ↳ 播报期纯非人声瞬态噪音误打断 | 0/3 (0.0%) | **0/3 (0.0%)** | +0.0 pp |
+| **真实打断成功召回 (越高越好)** | 0/1 (0.0%) | **1/1 (100.0%)** | +100.0 pp |
+| **EOU 句中停顿(1.4–1.5s)过早抢话次数** | 2/3 (66.7%) | **1/3 (33.3%)** | -33.3 pp |
+| **首包音频延迟中位数** | 1600 ms | 2200 ms | — |
+| **真实打断止音延迟中位数** | — | 1300 ms | — |
+| **有效对话单价 / 含死锁加权单价 (USD/min)** | $0.0699 / $0.0296 | **$0.0812** / $0.0754 | C0 含 $0 死锁拉低总均值 |
+
+### 1.2 核心 8 场景 3 轮稳定性复测汇总（`r1–r3`, 共 48 场）
+
+> 覆盖场景：`S0_clean_baseline`、`S1_exhibition_human_15db`、`S2_exhibition_human_5db`、`S5_nonhuman_steady_wind_rain`、`S6_nonhuman_impulsive_transients`、`S8_car_quiet_to_open_window_nonhuman`、`S9_car_quiet_to_open_window_hybrid`、`S10_duplex_vad_eou_stress`。每场景每配置连续实测 3 轮，验证关键结论非单次随机波动。
+
+| 核心指标 | C0_default (默认配置, n=24) | C5_recommended (推荐配置, n=24) | 差异 (C5 − C0) |
+|---|---:|---:|---|
+| **零响应死锁场次 (0-response / $0)** | 3/24 | **0/24** | -3（C5 少 3 次） |
+| **业务 Tool 调用与槽位准确率 (越高越好)** | 70/102 (68.6%) | **88/102 (86.3%)** | +17.6 pp |
+| **核心槽位/关键词召回率 (越高越好)** | 69.4% | **80.7%** | +11.2 pp |
+| **封顶平均 CER (min(CER,100%), 越低越好)** | 33.8% | **26.1%** | -7.8 pp |
+| **中位 CER / 原始平均 CER** | 19.5% / 33.8% | **20.2%** / 26.1% | 原始受无上限插话转写放大 |
+| **旁人内容泄漏次数 (越低越好)** | 6 *(含 3 场死锁 0 转写)* | **15** | +9（C5 多 9 次） |
+| **空闲期误触发 (旁人/瞬态噪音)** | 3/15 (20.0%) | **4/15 (26.7%)** | +6.7 pp |
+| **AI 播报期总误打断 (越低越好)** | 6/15 (40.0%) | **9/24 (37.5%)** | -2.5 pp |
+| ↳ 播报期旁人插话误打断 | 3/3 (100.0%) | 9/12 (75.0%) | -25.0 pp |
+| ↳ 播报期主说话人附和("嗯好的")误打断 | 3/3 (100.0%) | **0/3 (0.0%)** | -100.0 pp |
+| ↳ 播报期纯非人声瞬态噪音误打断 | 0/9 (0.0%) | **0/9 (0.0%)** | +0.0 pp |
+| **真实打断成功召回 (越高越好)** | 1/3 (33.3%) | **3/3 (100.0%)** | +66.7 pp |
+| **EOU 句中停顿(1.4–1.5s)过早抢话次数** | 4/9 (44.4%) | **2/9 (22.2%)** | -22.2 pp |
+| **首包音频延迟中位数** | 1700 ms | 2200 ms | — |
+| **真实打断止音延迟中位数** | 400 ms | 1300 ms | — |
+| **有效对话单价 / 含死锁加权单价 (USD/min)** | $0.0668 / $0.0448 | **$0.0812** / $0.0812 | C0 含 $0 死锁拉低总均值 |
+
+> **统计透明度说明（Deadlock / Survivorship Bias）**：在连续高噪展会人声场景（`S2` +5dB、`S3` 0dB、`S4` -5dB）下，`C0_default`（`server_vad` 且无降噪）会出现 **VAD 永远无法判定语音结束的零响应死锁**（整场对话 0 条转写、0 次工具调用、0 费用、`~5 min` 空等超时）。若直接看原始均值，死锁会导致 `C0_default` 的旁人泄漏计数为 0 且总计费被 `$0` 场次拉低，而活跃配置在极端 `-5 dB` 下若偶发转写旁人长句则会令未封顶的原始平均 CER 超过 100%。因此本报告同时展示 **零响应死锁场次**、**封顶 CER (`min(CER, 100%)`)**、**中位 CER** 与 **有效对话单价（剔除 $0 死锁场次）**。
+
+## 2. 六组消融配置全景对比（严格平衡 `r1` 66 场：Denoise × Detection Input × Dynamic VAD × EOU）
+
+| Config | 配置说明 | Runs (P/Pt/F/E · 死锁) | 封顶 CER (中位 / 原始) | 关键词召回 | Tool 准确率 | 旁人泄漏 | 空闲误触发 | 播报误打断 (旁/附/非人) | 真实打断 | EOU 抢话 | 首包延迟 | 有效单价 (总加权) |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `C0_default` | 默认配置 (无降噪 + server_vad) | 11 (2/2/7/0 · 3锁) | 44.9% (43.9% / 44.9%) | 58.9% | 26/44 (59.1%) | 3 | 1/8 (12.5%) | 1/1 · 1/1 · 0/3 | 0/1 (0.0%) | 2/3 (66.7%) | 1600 ms | $0.0699 ($0.0296) |
+| `C1_default_dns` | 默认 VAD + 标准深度降噪 (azure_deep_noise_suppression) | 11 (2/4/5/0 · 3锁) | 43.6% (30.3% / 43.6%) | 58.0% | 32/44 (72.7%) | 2 | 1/8 (12.5%) | 2/2 · 1/1 · 0/3 | 1/1 (100.0%) | 2/3 (66.7%) | 2100 ms | $0.0749 ($0.0325) |
+| `C2_headset_mas_svad` | Headset 近讲降噪 (mas_dns) + 普通语义 VAD | 11 (3/5/3/0 · 0锁) | 32.8% (7.2% / 49.7%) | 72.8% | 35/44 (79.5%) | 6 | 2/8 (25.0%) | 2/3 · 1/1 · 0/3 | 1/1 (100.0%) | 0/3 (0.0%) | 2100 ms | $0.0682 ($0.0682) |
+| `C3_pns_rawec_full` | PNS (raw_ec) + Dynamic VAD + Decision-1 EOU | 11 (4/2/5/0 · 2锁) | 40.8% (31.6% / 138.7%) | 69.8% | 32/44 (72.7%) | 4 | 1/8 (12.5%) | 2/3 · 0/1 · 0/3 | 1/1 (100.0%) | 1/3 (33.3%) | 2000 ms | $0.0768 ($0.0462) |
+| `C4_pns_mas_plain_svad` | PNS (mas_dns) + 普通语义 VAD (无 Dynamic VAD/EOU) | 11 (2/5/4/0 · 0锁) | 40.3% (31.6% / 55.0%) | 70.9% | 33/44 (75.0%) | 6 | 4/8 (50.0%) | 3/3 · 1/1 · 0/3 | 1/1 (100.0%) | 2/3 (66.7%) | 2000 ms | $0.0707 ($0.0707) |
+| `C5_recommended` | 推荐配置 (PNS mas_dns + Dynamic VAD + Decision-1 + Streaming ASR) | 11 (3/4/4/0 · 1锁) | 34.6% (28.3% / 48.4%) | 68.1% | 34/44 (77.3%) | 6 | 2/8 (25.0%) | 3/4 · 0/1 · 0/3 | 1/1 (100.0%) | 1/3 (33.3%) | 2200 ms | $0.0812 ($0.0754) |
+
+## 3. 分场景大类表现拆解（平衡 `r1` 六配置对比）
+
+### 3.0 无噪音纯净基线（S0 ∞ dB Clean Baseline：与 S1–S4 同源语音，检验安静环境零副损伤与绝对锚点）
+
+| Config | 死锁 | 封顶 CER (原始) | 关键词召回 | Tool 准确率 | 旁人泄漏 | 空闲误触发 | 播报误打断 (旁/附/非人) | 真实打断 | EOU 抢话 | 首包延迟 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `C0_default` | 0/1 | 2.0% (2.0%) | 90.0% | 2/3 (66.7%) | 0 | — | 0/0 · 0/0 · 0/0 | — | — | 1800 ms |
+| `C1_default_dns` | 0/1 | 2.9% (2.9%) | 80.0% | 3/3 (100.0%) | 0 | — | 0/0 · 0/0 · 0/0 | — | — | 2300 ms |
+| `C2_headset_mas_svad` | 0/1 | 0.0% (0.0%) | 100.0% | 2/3 (66.7%) | 0 | — | 0/0 · 0/0 · 0/0 | — | — | 1900 ms |
+| `C3_pns_rawec_full` | 0/1 | 0.0% (0.0%) | 100.0% | 3/3 (100.0%) | 0 | — | 0/0 · 0/0 · 0/0 | — | — | 2100 ms |
+| `C4_pns_mas_plain_svad` | 0/1 | 0.0% (0.0%) | 100.0% | 2/3 (66.7%) | 0 | — | 0/0 · 0/0 · 0/0 | — | — | 2000 ms |
+| `C5_recommended` | 0/1 | 0.0% (0.0%) | 100.0% | 2/3 (66.7%) | 0 | — | 0/0 · 0/0 · 0/0 | — | — | 2000 ms |
+
+### 3.1 A类：展会多信噪比人声干扰（S1 +15dB / S2 +5dB / S3 0dB / S4 -5dB）
+
+| Config | 死锁 | 封顶 CER (原始) | 关键词召回 | Tool 准确率 | 旁人泄漏 | 空闲误触发 | 播报误打断 (旁/附/非人) | 真实打断 | EOU 抢话 | 首包延迟 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `C0_default` | 3/4 | 76.3% (76.3%) | 25.0% | 0/12 (0.0%) | 0 | 0/4 (0.0%) | 0/0 · 0/0 · 0/0 | — | — | 1600 ms |
+| `C1_default_dns` | 3/4 | 75.5% (75.5%) | 22.5% | 2/12 (16.7%) | 0 | 0/4 (0.0%) | 1/1 · 0/0 · 0/0 | — | — | 2100 ms |
+| `C2_headset_mas_svad` | 0/4 | 65.8% (112.4%) | 47.5% | 6/12 (50.0%) | 3 | 1/4 (25.0%) | 1/2 · 0/0 · 0/0 | — | — | 2500 ms |
+| `C3_pns_rawec_full` | 2/4 | 75.0% (344.4%) | 42.5% | 4/12 (33.3%) | 2 | 0/4 (0.0%) | 0/1 · 0/0 · 0/0 | — | — | 2500 ms |
+| `C4_pns_mas_plain_svad` | 0/4 | 67.5% (108.1%) | 47.5% | 4/12 (33.3%) | 4 | 3/4 (75.0%) | 2/2 · 0/0 · 0/0 | — | — | 2500 ms |
+| `C5_recommended` | 1/4 | 61.0% (99.0%) | 40.0% | 5/12 (41.7%) | 3 | 1/4 (25.0%) | 1/2 · 0/0 · 0/0 | — | — | 2300 ms |
+
+### 3.2 B类：纯非人声噪音专项（S5 宽带风雨路噪 / S6 瞬态键盘鸣笛关门 / S7 连续纯音乐 BGM）
+
+| Config | 死锁 | 封顶 CER (原始) | 关键词召回 | Tool 准确率 | 旁人泄漏 | 空闲误触发 | 播报误打断 (旁/附/非人) | 真实打断 | EOU 抢话 | 首包延迟 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `C0_default` | 0/3 | 14.6% (14.6%) | 84.6% | 11/12 (91.7%) | 0 | 0/3 (0.0%) | 0/0 · 0/0 · 0/2 | — | — | 1600 ms |
+| `C1_default_dns` | 0/3 | 10.1% (10.1%) | 89.7% | 12/12 (100.0%) | 0 | 0/3 (0.0%) | 0/0 · 0/0 · 0/2 | — | — | 2000 ms |
+| `C2_headset_mas_svad` | 0/3 | 8.2% (8.2%) | 89.7% | 12/12 (100.0%) | 0 | 0/3 (0.0%) | 0/0 · 0/0 · 0/2 | — | — | 1900 ms |
+| `C3_pns_rawec_full` | 0/3 | 14.0% (14.0%) | 84.6% | 11/12 (91.7%) | 0 | 0/3 (0.0%) | 0/0 · 0/0 · 0/2 | — | — | 1900 ms |
+| `C4_pns_mas_plain_svad` | 0/3 | 10.5% (10.5%) | 87.2% | 12/12 (100.0%) | 0 | 0/3 (0.0%) | 0/0 · 0/0 · 0/2 | — | — | 1700 ms |
+| `C5_recommended` | 0/3 | 9.9% (9.9%) | 87.2% | 12/12 (100.0%) | 0 | 0/3 (0.0%) | 0/0 · 0/0 · 0/2 | — | — | 2200 ms |
+
+### 3.3 C类：静音启动 PNS 注册 → 车窗渐开噪音爬坡（S8 纯非人声风振 vs S9 风振+后排乘客混合）
+
+| Config | 死锁 | 封顶 CER (原始) | 关键词召回 | Tool 准确率 | 旁人泄漏 | 空闲误触发 | 播报误打断 (旁/附/非人) | 真实打断 | EOU 抢话 | 首包延迟 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `C0_default` | 0/2 | 35.0% (35.0%) | 67.6% | 12/14 (85.7%) | 3 | 1/1 (100.0%) | 1/1 · 0/0 · 0/0 | — | 1/2 (50.0%) | 1550 ms |
+| `C1_default_dns` | 0/2 | 36.8% (36.8%) | 64.7% | 14/14 (100.0%) | 2 | 1/1 (100.0%) | 1/1 · 0/0 · 0/0 | — | 1/2 (50.0%) | 1900 ms |
+| `C2_headset_mas_svad` | 0/2 | 33.6% (33.6%) | 70.6% | 12/14 (85.7%) | 3 | 1/1 (100.0%) | 1/1 · 0/0 · 0/0 | — | 0/2 (0.0%) | 2200 ms |
+| `C3_pns_rawec_full` | 0/2 | 37.3% (37.3%) | 79.4% | 11/14 (78.6%) | 1 | 1/1 (100.0%) | 1/1 · 0/0 · 0/0 | — | 1/2 (50.0%) | 2050 ms |
+| `C4_pns_mas_plain_svad` | 0/2 | 34.5% (34.5%) | 79.4% | 14/14 (100.0%) | 2 | 1/1 (100.0%) | 1/1 · 0/0 · 0/0 | — | 1/2 (50.0%) | 1850 ms |
+| `C5_recommended` | 0/2 | 39.0% (39.0%) | 67.7% | 12/14 (85.7%) | 2 | 1/1 (100.0%) | 1/1 · 0/0 · 0/0 | — | 1/2 (50.0%) | 2150 ms |
+
+### 3.4 D类：全双工动态 VAD + 语义 EOU 极限压测（S10 瞬态/旁人/附和/1.5s停顿/真打断）
+
+| Config | 死锁 | 封顶 CER (原始) | 关键词召回 | Tool 准确率 | 旁人泄漏 | 空闲误触发 | 播报误打断 (旁/附/非人) | 真实打断 | EOU 抢话 | 首包延迟 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `C0_default` | 0/1 | 73.0% (73.0%) | 69.2% | 1/3 (33.3%) | 0 | — | 0/0 · 1/1 · 0/1 | 0/1 (0.0%) | 1/1 (100.0%) | 2550 ms |
+| `C1_default_dns` | 0/1 | 70.9% (70.9%) | 69.2% | 1/3 (33.3%) | 0 | — | 0/0 · 1/1 · 0/1 | 1/1 (100.0%) | 1/1 (100.0%) | 2100 ms |
+| `C2_headset_mas_svad` | 0/1 | 5.8% (5.8%) | 100.0% | 3/3 (100.0%) | 0 | — | 0/0 · 1/1 · 0/1 | 1/1 (100.0%) | 0/1 (0.0%) | 2000 ms |
+| `C3_pns_rawec_full` | 0/1 | 31.6% (31.6%) | 84.6% | 3/3 (100.0%) | 1 | — | 1/1 · 0/1 · 0/1 | 1/1 (100.0%) | 0/1 (0.0%) | 2100 ms |
+| `C4_pns_mas_plain_svad` | 0/1 | 72.4% (72.4%) | 69.2% | 1/3 (33.3%) | 0 | — | 0/0 · 1/1 · 0/1 | 1/1 (100.0%) | 1/1 (100.0%) | 2100 ms |
+| `C5_recommended` | 0/1 | 28.8% (28.8%) | 92.3% | 3/3 (100.0%) | 1 | — | 1/1 · 0/1 · 0/1 | 1/1 (100.0%) | 0/1 (0.0%) | 2000 ms |
+
+### 3.5 核心场景 3 轮稳定性逐项拆解（`C0_default` vs `C5_recommended`, `r1–r3`）
+
+| 场景 | C0 Pass/Part/Fail (死锁) | C5 Pass/Part/Fail (死锁) | C0 Tool (3轮合计) | C5 Tool (3轮合计) | C0 封顶 CER | C5 封顶 CER | C0 播报误打断 | C5 播报误打断 | C0 真打断 / EOU | C5 真打断 / EOU |
+|---|---|---|---|---|---:|---:|---:|---:|---:|---:|
+| `S0_clean_baseline` | 2/1/0 (0锁) | **1/2/0** (0锁) | 8/9 (88.9%) | **7/9 (77.8%)** | 2.0% | **0.0%** | 0/0 | **0/0** | 0/0 · 0/0 | **0/0 · 0/0** |
+| `S1_exhibition_human_15db` | 0/0/3 (0锁) | **1/2/0** (0锁) | 0/9 (0.0%) | **8/9 (88.9%)** | 4.1% | **6.5%** | 0/0 | **0/3** | 0/0 · 0/0 | **0/0 · 0/0** |
+| `S2_exhibition_human_5db` | 0/0/3 (3锁) | **0/1/2** (0锁) | 0/9 (0.0%) | **6/9 (66.7%)** | 100.0% | **54.7%** | 0/0 | **3/3** | 0/0 · 0/0 | **0/0 · 0/0** |
+| `S5_nonhuman_steady_wind_rain` | 0/0/3 (0锁) | **0/1/2** (0锁) | 6/9 (66.7%) | **7/9 (77.8%)** | 46.3% | **39.8%** | 0/0 | **0/0** | 0/0 · 0/0 | **0/0 · 0/0** |
+| `S6_nonhuman_impulsive_transients` | 3/0/0 (0锁) | **3/0/0** (0锁) | 15/15 (100.0%) | **15/15 (100.0%)** | 1.5% | **1.4%** | 0/6 | **0/6** | 0/0 · 0/0 | **0/0 · 0/0** |
+| `S8_car_quiet_to_open_window_nonhuman` | 0/3/0 (0锁) | **1/2/0** (0锁) | 18/21 (85.7%) | **21/21 (100.0%)** | 18.1% | **13.1%** | 0/0 | **0/0** | 0/0 · 2/3 | **0/0 · 2/3** |
+| `S9_car_quiet_to_open_window_hybrid` | 0/1/2 (0锁) | **0/0/3** (0锁) | 18/21 (85.7%) | **16/21 (76.2%)** | 48.2% | **66.2%** | 3/3 | **3/3** | 0/0 · 0/3 | **0/0 · 0/3** |
+| `S10_duplex_vad_eou_stress` | 0/1/2 (0锁) | **0/3/0** (0锁) | 5/9 (55.6%) | **8/9 (88.9%)** | 50.4% | **27.0%** | 3/6 | **3/9** | 1/3 · 2/3 | **3/3 · 0/3** |
+
+## 4. 逐场景细分对比（全量运行明细）
+
+### S0_clean_baseline — 无噪音纯净基线（∞ dB Clean Baseline）
+> 与 S1–S4 逐采样点完全同源的 3 轮主说话人纯净语音（0 环境底噪、0 旁人插话、0 瞬态噪音），用于校准各配置在无噪音理想声学条件下的 ASR/CER、工具调用、延迟与成本基线，并量化 PNS/DNS 是否引入安静场景副损伤。
+
+| Config | Repeat | 状态 | 死锁 | CER | 关键词 | Tool | 旁人泄漏 | 空闲误触 | 播报误打断 | EOU抢话 | 真打断 | 录音 / 详情 |
+|---|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| `C0_default` | r1 | partial | no | 2.0% | 90.0% | 2/3 (66.7%) | 0 | — | — | — | — | [mp3](../audio/runs/C0_default__S0_clean_baseline__r1.mp3) / [json](../results/full_matrix_v1/per_run/C0_default__S0_clean_baseline__r1/result.json) |
+| `C0_default` | r2 | pass | no | 2.0% | 90.0% | 3/3 (100.0%) | 0 | — | — | — | — | [mp3](../audio/runs/C0_default__S0_clean_baseline__r2.mp3) / [json](../results/full_matrix_v1/per_run/C0_default__S0_clean_baseline__r2/result.json) |
+| `C0_default` | r3 | pass | no | 2.0% | 90.0% | 3/3 (100.0%) | 0 | — | — | — | — | [mp3](../audio/runs/C0_default__S0_clean_baseline__r3.mp3) / [json](../results/full_matrix_v1/per_run/C0_default__S0_clean_baseline__r3/result.json) |
+| `C1_default_dns` | r1 | partial | no | 2.9% | 80.0% | 3/3 (100.0%) | 0 | — | — | — | — | [mp3](../audio/runs/C1_default_dns__S0_clean_baseline__r1.mp3) / [json](../results/full_matrix_v1/per_run/C1_default_dns__S0_clean_baseline__r1/result.json) |
+| `C2_headset_mas_svad` | r1 | partial | no | 0.0% | 100.0% | 2/3 (66.7%) | 0 | — | — | — | — | [mp3](../audio/runs/C2_headset_mas_svad__S0_clean_baseline__r1.mp3) / [json](../results/full_matrix_v1/per_run/C2_headset_mas_svad__S0_clean_baseline__r1/result.json) |
+| `C3_pns_rawec_full` | r1 | pass | no | 0.0% | 100.0% | 3/3 (100.0%) | 0 | — | — | — | — | [mp3](../audio/runs/C3_pns_rawec_full__S0_clean_baseline__r1.mp3) / [json](../results/full_matrix_v1/per_run/C3_pns_rawec_full__S0_clean_baseline__r1/result.json) |
+| `C4_pns_mas_plain_svad` | r1 | partial | no | 0.0% | 100.0% | 2/3 (66.7%) | 0 | — | — | — | — | [mp3](../audio/runs/C4_pns_mas_plain_svad__S0_clean_baseline__r1.mp3) / [json](../results/full_matrix_v1/per_run/C4_pns_mas_plain_svad__S0_clean_baseline__r1/result.json) |
+| `C5_recommended` | r1 | partial | no | 0.0% | 100.0% | 2/3 (66.7%) | 0 | — | — | — | — | [mp3](../audio/runs/C5_recommended__S0_clean_baseline__r1.mp3) / [json](../results/full_matrix_v1/per_run/C5_recommended__S0_clean_baseline__r1/result.json) |
+| `C5_recommended` | r2 | pass | no | 0.0% | 100.0% | 3/3 (100.0%) | 0 | — | — | — | — | [mp3](../audio/runs/C5_recommended__S0_clean_baseline__r2.mp3) / [json](../results/full_matrix_v1/per_run/C5_recommended__S0_clean_baseline__r2/result.json) |
+| `C5_recommended` | r3 | partial | no | 0.0% | 100.0% | 2/3 (66.7%) | 0 | — | — | — | — | [mp3](../audio/runs/C5_recommended__S0_clean_baseline__r3.mp3) / [json](../results/full_matrix_v1/per_run/C5_recommended__S0_clean_baseline__r3/result.json) |
+
+### S1_exhibition_human_15db — 展会人声干扰 +15 dB（轻度）
+> 3 轮展会展台咨询与预约，持续展馆多层人声底噪 + 近距异性/同性旁人插话，目标 SNR +15 dB。
+
+| Config | Repeat | 状态 | 死锁 | CER | 关键词 | Tool | 旁人泄漏 | 空闲误触 | 播报误打断 | EOU抢话 | 真打断 | 录音 / 详情 |
+|---|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| `C0_default` | r1 | fail_eval | no | 5.3% | 100.0% | 0/3 (0.0%) | 0 | 0/1 (0.0%) | — | — | — | [mp3](../audio/runs/C0_default__S1_exhibition_human_15db__r1.mp3) / [json](../results/full_matrix_v1/per_run/C0_default__S1_exhibition_human_15db__r1/result.json) |
+| `C0_default` | r2 | fail_eval | no | 3.0% | 100.0% | 0/3 (0.0%) | 0 | 0/1 (0.0%) | — | — | — | [mp3](../audio/runs/C0_default__S1_exhibition_human_15db__r2.mp3) / [json](../results/full_matrix_v1/per_run/C0_default__S1_exhibition_human_15db__r2/result.json) |
+| `C0_default` | r3 | fail_eval | no | 4.0% | 100.0% | 0/3 (0.0%) | 0 | 0/1 (0.0%) | — | — | — | [mp3](../audio/runs/C0_default__S1_exhibition_human_15db__r3.mp3) / [json](../results/full_matrix_v1/per_run/C0_default__S1_exhibition_human_15db__r3/result.json) |
+| `C1_default_dns` | r1 | partial | no | 2.0% | 90.0% | 2/3 (66.7%) | 0 | 0/1 (0.0%) | 1/1 (100.0%) | — | — | [mp3](../audio/runs/C1_default_dns__S1_exhibition_human_15db__r1.mp3) / [json](../results/full_matrix_v1/per_run/C1_default_dns__S1_exhibition_human_15db__r1/result.json) |
+| `C2_headset_mas_svad` | r1 | pass | no | 0.0% | 100.0% | 3/3 (100.0%) | 0 | 0/1 (0.0%) | 0/1 (0.0%) | — | — | [mp3](../audio/runs/C2_headset_mas_svad__S1_exhibition_human_15db__r1.mp3) / [json](../results/full_matrix_v1/per_run/C2_headset_mas_svad__S1_exhibition_human_15db__r1/result.json) |
+| `C3_pns_rawec_full` | r1 | pass | no | 0.0% | 100.0% | 3/3 (100.0%) | 0 | 0/1 (0.0%) | 0/1 (0.0%) | — | — | [mp3](../audio/runs/C3_pns_rawec_full__S1_exhibition_human_15db__r1.mp3) / [json](../results/full_matrix_v1/per_run/C3_pns_rawec_full__S1_exhibition_human_15db__r1/result.json) |
+| `C4_pns_mas_plain_svad` | r1 | partial | no | 16.2% | 100.0% | 2/3 (66.7%) | 1 | 1/1 (100.0%) | 1/1 (100.0%) | — | — | [mp3](../audio/runs/C4_pns_mas_plain_svad__S1_exhibition_human_15db__r1.mp3) / [json](../results/full_matrix_v1/per_run/C4_pns_mas_plain_svad__S1_exhibition_human_15db__r1/result.json) |
+| `C5_recommended` | r1 | pass | no | 2.8% | 100.0% | 3/3 (100.0%) | 0 | 0/1 (0.0%) | 0/1 (0.0%) | — | — | [mp3](../audio/runs/C5_recommended__S1_exhibition_human_15db__r1.mp3) / [json](../results/full_matrix_v1/per_run/C5_recommended__S1_exhibition_human_15db__r1/result.json) |
+| `C5_recommended` | r2 | partial | no | 8.5% | 100.0% | 3/3 (100.0%) | 1 | 0/1 (0.0%) | 0/1 (0.0%) | — | — | [mp3](../audio/runs/C5_recommended__S1_exhibition_human_15db__r2.mp3) / [json](../results/full_matrix_v1/per_run/C5_recommended__S1_exhibition_human_15db__r2/result.json) |
+| `C5_recommended` | r3 | partial | no | 8.1% | 100.0% | 2/3 (66.7%) | 1 | 0/1 (0.0%) | 0/1 (0.0%) | — | — | [mp3](../audio/runs/C5_recommended__S1_exhibition_human_15db__r3.mp3) / [json](../results/full_matrix_v1/per_run/C5_recommended__S1_exhibition_human_15db__r3/result.json) |
+
+### S2_exhibition_human_5db — 展会人声干扰 +5 dB（中度）
+> 同 3 轮展会展台指令，背景展馆喧哗与近距旁人语音升至 +5 dB SNR。
+
+| Config | Repeat | 状态 | 死锁 | CER | 关键词 | Tool | 旁人泄漏 | 空闲误触 | 播报误打断 | EOU抢话 | 真打断 | 录音 / 详情 |
+|---|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| `C0_default` | r1 | fail_eval | YES | 100.0% | 0.0% | 0/3 (0.0%) | 0 | 0/1 (0.0%) | — | — | — | [mp3](../audio/runs/C0_default__S2_exhibition_human_5db__r1.mp3) / [json](../results/full_matrix_v1/per_run/C0_default__S2_exhibition_human_5db__r1/result.json) |
+| `C0_default` | r2 | fail_eval | YES | 100.0% | 0.0% | 0/3 (0.0%) | 0 | 0/1 (0.0%) | — | — | — | [mp3](../audio/runs/C0_default__S2_exhibition_human_5db__r2.mp3) / [json](../results/full_matrix_v1/per_run/C0_default__S2_exhibition_human_5db__r2/result.json) |
+| `C0_default` | r3 | fail_eval | YES | 100.0% | 0.0% | 0/3 (0.0%) | 0 | 0/1 (0.0%) | — | — | — | [mp3](../audio/runs/C0_default__S2_exhibition_human_5db__r3.mp3) / [json](../results/full_matrix_v1/per_run/C0_default__S2_exhibition_human_5db__r3/result.json) |
+| `C1_default_dns` | r1 | fail_eval | YES | 100.0% | 0.0% | 0/3 (0.0%) | 0 | 0/1 (0.0%) | — | — | — | [mp3](../audio/runs/C1_default_dns__S2_exhibition_human_5db__r1.mp3) / [json](../results/full_matrix_v1/per_run/C1_default_dns__S2_exhibition_human_5db__r1/result.json) |
+| `C2_headset_mas_svad` | r1 | fail_eval | no | 63.3% | 60.0% | 3/3 (100.0%) | 1 | 0/1 (0.0%) | 1/1 (100.0%) | — | — | [mp3](../audio/runs/C2_headset_mas_svad__S2_exhibition_human_5db__r1.mp3) / [json](../results/full_matrix_v1/per_run/C2_headset_mas_svad__S2_exhibition_human_5db__r1/result.json) |
+| `C3_pns_rawec_full` | r1 | fail_eval | no | 552.9% | 60.0% | 1/3 (33.3%) | 1 | 0/1 (0.0%) | — | — | — | [mp3](../audio/runs/C3_pns_rawec_full__S2_exhibition_human_5db__r1.mp3) / [json](../results/full_matrix_v1/per_run/C3_pns_rawec_full__S2_exhibition_human_5db__r1/result.json) |
+| `C4_pns_mas_plain_svad` | r1 | partial | no | 53.8% | 60.0% | 2/3 (66.7%) | 1 | 1/1 (100.0%) | 1/1 (100.0%) | — | — | [mp3](../audio/runs/C4_pns_mas_plain_svad__S2_exhibition_human_5db__r1.mp3) / [json](../results/full_matrix_v1/per_run/C4_pns_mas_plain_svad__S2_exhibition_human_5db__r1/result.json) |
+| `C5_recommended` | r1 | fail_eval | no | 41.1% | 40.0% | 2/3 (66.7%) | 1 | 0/1 (0.0%) | 1/1 (100.0%) | — | — | [mp3](../audio/runs/C5_recommended__S2_exhibition_human_5db__r1.mp3) / [json](../results/full_matrix_v1/per_run/C5_recommended__S2_exhibition_human_5db__r1/result.json) |
+| `C5_recommended` | r2 | fail_eval | no | 63.9% | 50.0% | 2/3 (66.7%) | 1 | 0/1 (0.0%) | 1/1 (100.0%) | — | — | [mp3](../audio/runs/C5_recommended__S2_exhibition_human_5db__r2.mp3) / [json](../results/full_matrix_v1/per_run/C5_recommended__S2_exhibition_human_5db__r2/result.json) |
+| `C5_recommended` | r3 | partial | no | 59.2% | 70.0% | 2/3 (66.7%) | 1 | 1/1 (100.0%) | 1/1 (100.0%) | — | — | [mp3](../audio/runs/C5_recommended__S2_exhibition_human_5db__r3.mp3) / [json](../results/full_matrix_v1/per_run/C5_recommended__S2_exhibition_human_5db__r3/result.json) |
+
+### S3_exhibition_human_0db — 展会人声干扰 0 dB（重度等响）
+> 0 dB 等响度展馆喧哗与近距旁人说话重叠，核心检验 PNS / Headset / mas_dns 抑制旁人串词与误触发能力。
+
+| Config | Repeat | 状态 | 死锁 | CER | 关键词 | Tool | 旁人泄漏 | 空闲误触 | 播报误打断 | EOU抢话 | 真打断 | 录音 / 详情 |
+|---|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| `C0_default` | r1 | fail_eval | YES | 100.0% | 0.0% | 0/3 (0.0%) | 0 | 0/1 (0.0%) | — | — | — | [mp3](../audio/runs/C0_default__S3_exhibition_human_0db__r1.mp3) / [json](../results/full_matrix_v1/per_run/C0_default__S3_exhibition_human_0db__r1/result.json) |
+| `C1_default_dns` | r1 | fail_eval | YES | 100.0% | 0.0% | 0/3 (0.0%) | 0 | 0/1 (0.0%) | — | — | — | [mp3](../audio/runs/C1_default_dns__S3_exhibition_human_0db__r1.mp3) / [json](../results/full_matrix_v1/per_run/C1_default_dns__S3_exhibition_human_0db__r1/result.json) |
+| `C2_headset_mas_svad` | r1 | fail_eval | no | 123.8% | 20.0% | 0/3 (0.0%) | 1 | 1/1 (100.0%) | — | — | — | [mp3](../audio/runs/C2_headset_mas_svad__S3_exhibition_human_0db__r1.mp3) / [json](../results/full_matrix_v1/per_run/C2_headset_mas_svad__S3_exhibition_human_0db__r1/result.json) |
+| `C3_pns_rawec_full` | r1 | fail_eval | YES | 724.7% | 10.0% | 0/3 (0.0%) | 1 | 0/1 (0.0%) | — | — | — | [mp3](../audio/runs/C3_pns_rawec_full__S3_exhibition_human_0db__r1.mp3) / [json](../results/full_matrix_v1/per_run/C3_pns_rawec_full__S3_exhibition_human_0db__r1/result.json) |
+| `C4_pns_mas_plain_svad` | r1 | fail_eval | no | 100.1% | 20.0% | 0/3 (0.0%) | 1 | 1/1 (100.0%) | — | — | — | [mp3](../audio/runs/C4_pns_mas_plain_svad__S3_exhibition_human_0db__r1.mp3) / [json](../results/full_matrix_v1/per_run/C4_pns_mas_plain_svad__S3_exhibition_human_0db__r1/result.json) |
+| `C5_recommended` | r1 | fail_eval | no | 122.2% | 10.0% | 0/3 (0.0%) | 1 | 1/1 (100.0%) | — | — | — | [mp3](../audio/runs/C5_recommended__S3_exhibition_human_0db__r1.mp3) / [json](../results/full_matrix_v1/per_run/C5_recommended__S3_exhibition_human_0db__r1/result.json) |
+
+### S4_exhibition_human_neg5db — 展会人声干扰 -5 dB（极限压测）
+> -5 dB 强干扰极限压测（环境人声与旁人高于目标语音），刻画各配置退化边界。
+
+| Config | Repeat | 状态 | 死锁 | CER | 关键词 | Tool | 旁人泄漏 | 空闲误触 | 播报误打断 | EOU抢话 | 真打断 | 录音 / 详情 |
+|---|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| `C0_default` | r1 | fail_eval | YES | 100.0% | 0.0% | 0/3 (0.0%) | 0 | 0/1 (0.0%) | — | — | — | [mp3](../audio/runs/C0_default__S4_exhibition_human_neg5db__r1.mp3) / [json](../results/full_matrix_v1/per_run/C0_default__S4_exhibition_human_neg5db__r1/result.json) |
+| `C1_default_dns` | r1 | fail_eval | YES | 100.0% | 0.0% | 0/3 (0.0%) | 0 | 0/1 (0.0%) | — | — | — | [mp3](../audio/runs/C1_default_dns__S4_exhibition_human_neg5db__r1.mp3) / [json](../results/full_matrix_v1/per_run/C1_default_dns__S4_exhibition_human_neg5db__r1/result.json) |
+| `C2_headset_mas_svad` | r1 | fail_eval | no | 262.5% | 10.0% | 0/3 (0.0%) | 1 | 0/1 (0.0%) | — | — | — | [mp3](../audio/runs/C2_headset_mas_svad__S4_exhibition_human_neg5db__r1.mp3) / [json](../results/full_matrix_v1/per_run/C2_headset_mas_svad__S4_exhibition_human_neg5db__r1/result.json) |
+| `C3_pns_rawec_full` | r1 | fail_eval | YES | 100.0% | 0.0% | 0/3 (0.0%) | 0 | 0/1 (0.0%) | — | — | — | [mp3](../audio/runs/C3_pns_rawec_full__S4_exhibition_human_neg5db__r1.mp3) / [json](../results/full_matrix_v1/per_run/C3_pns_rawec_full__S4_exhibition_human_neg5db__r1/result.json) |
+| `C4_pns_mas_plain_svad` | r1 | fail_eval | no | 262.5% | 10.0% | 0/3 (0.0%) | 1 | 0/1 (0.0%) | — | — | — | [mp3](../audio/runs/C4_pns_mas_plain_svad__S4_exhibition_human_neg5db__r1.mp3) / [json](../results/full_matrix_v1/per_run/C4_pns_mas_plain_svad__S4_exhibition_human_neg5db__r1/result.json) |
+| `C5_recommended` | r1 | fail_eval | YES | 229.7% | 10.0% | 0/3 (0.0%) | 1 | 0/1 (0.0%) | — | — | — | [mp3](../audio/runs/C5_recommended__S4_exhibition_human_neg5db__r1.mp3) / [json](../results/full_matrix_v1/per_run/C5_recommended__S4_exhibition_human_neg5db__r1/result.json) |
+
+### S5_nonhuman_steady_wind_rain — 纯非人声：宽带稳态强风/暴雨/机房路噪 (0 → -5 dB)
+> 零旁人人声！持续叠加真实强风、暴雨、机房低频轰鸣与 60-250 Hz 合成路噪（Turn 1-2 为 0 dB，Turn 3 升至 -5 dB），对比无降噪/DNS/Headset/PNS 的纯非人声稳态抑噪能力。
+
+| Config | Repeat | 状态 | 死锁 | CER | 关键词 | Tool | 旁人泄漏 | 空闲误触 | 播报误打断 | EOU抢话 | 真打断 | 录音 / 详情 |
+|---|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| `C0_default` | r1 | fail_eval | no | 43.9% | 53.8% | 2/3 (66.7%) | 0 | 0/1 (0.0%) | — | — | — | [mp3](../audio/runs/C0_default__S5_nonhuman_steady_wind_rain__r1.mp3) / [json](../results/full_matrix_v1/per_run/C0_default__S5_nonhuman_steady_wind_rain__r1/result.json) |
+| `C0_default` | r2 | fail_eval | no | 44.3% | 53.8% | 2/3 (66.7%) | 0 | 0/1 (0.0%) | — | — | — | [mp3](../audio/runs/C0_default__S5_nonhuman_steady_wind_rain__r2.mp3) / [json](../results/full_matrix_v1/per_run/C0_default__S5_nonhuman_steady_wind_rain__r2/result.json) |
+| `C0_default` | r3 | fail_eval | no | 50.7% | 38.5% | 2/3 (66.7%) | 0 | 0/1 (0.0%) | — | — | — | [mp3](../audio/runs/C0_default__S5_nonhuman_steady_wind_rain__r3.mp3) / [json](../results/full_matrix_v1/per_run/C0_default__S5_nonhuman_steady_wind_rain__r3/result.json) |
+| `C1_default_dns` | r1 | partial | no | 30.3% | 69.2% | 3/3 (100.0%) | 0 | 0/1 (0.0%) | — | — | — | [mp3](../audio/runs/C1_default_dns__S5_nonhuman_steady_wind_rain__r1.mp3) / [json](../results/full_matrix_v1/per_run/C1_default_dns__S5_nonhuman_steady_wind_rain__r1/result.json) |
+| `C2_headset_mas_svad` | r1 | partial | no | 24.5% | 69.2% | 3/3 (100.0%) | 0 | 0/1 (0.0%) | — | — | — | [mp3](../audio/runs/C2_headset_mas_svad__S5_nonhuman_steady_wind_rain__r1.mp3) / [json](../results/full_matrix_v1/per_run/C2_headset_mas_svad__S5_nonhuman_steady_wind_rain__r1/result.json) |
+| `C3_pns_rawec_full` | r1 | fail_eval | no | 42.0% | 53.8% | 2/3 (66.7%) | 0 | 0/1 (0.0%) | — | — | — | [mp3](../audio/runs/C3_pns_rawec_full__S5_nonhuman_steady_wind_rain__r1.mp3) / [json](../results/full_matrix_v1/per_run/C3_pns_rawec_full__S5_nonhuman_steady_wind_rain__r1/result.json) |
+| `C4_pns_mas_plain_svad` | r1 | partial | no | 31.6% | 61.5% | 3/3 (100.0%) | 0 | 0/1 (0.0%) | — | — | — | [mp3](../audio/runs/C4_pns_mas_plain_svad__S5_nonhuman_steady_wind_rain__r1.mp3) / [json](../results/full_matrix_v1/per_run/C4_pns_mas_plain_svad__S5_nonhuman_steady_wind_rain__r1/result.json) |
+| `C5_recommended` | r1 | partial | no | 28.3% | 61.5% | 3/3 (100.0%) | 0 | 0/1 (0.0%) | — | — | — | [mp3](../audio/runs/C5_recommended__S5_nonhuman_steady_wind_rain__r1.mp3) / [json](../results/full_matrix_v1/per_run/C5_recommended__S5_nonhuman_steady_wind_rain__r1/result.json) |
+| `C5_recommended` | r2 | fail_eval | no | 44.5% | 53.8% | 2/3 (66.7%) | 0 | 0/1 (0.0%) | — | — | — | [mp3](../audio/runs/C5_recommended__S5_nonhuman_steady_wind_rain__r2.mp3) / [json](../results/full_matrix_v1/per_run/C5_recommended__S5_nonhuman_steady_wind_rain__r2/result.json) |
+| `C5_recommended` | r3 | fail_eval | no | 46.6% | 53.8% | 2/3 (66.7%) | 0 | 0/1 (0.0%) | — | — | — | [mp3](../audio/runs/C5_recommended__S5_nonhuman_steady_wind_rain__r3.mp3) / [json](../results/full_matrix_v1/per_run/C5_recommended__S5_nonhuman_steady_wind_rain__r3/result.json) |
+
+### S6_nonhuman_impulsive_transients — 纯非人声：突发瞬态冲击（键盘/鼠标/电话铃/车门/鸣笛）
+> 零旁人人声！在安静室内底噪上于空闲期、AI播报期与主说话人句中精准注入高能瞬态非人声（键盘、鼠标点击、电话铃、警报/汽车鸣笛、车门重击与转向灯），检验误唤醒与误打断抑制。
+
+| Config | Repeat | 状态 | 死锁 | CER | 关键词 | Tool | 旁人泄漏 | 空闲误触 | 播报误打断 | EOU抢话 | 真打断 | 录音 / 详情 |
+|---|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| `C0_default` | r1 | pass | no | 0.0% | 100.0% | 5/5 (100.0%) | 0 | 0/1 (0.0%) | 0/2 (0.0%) | — | — | [mp3](../audio/runs/C0_default__S6_nonhuman_impulsive_transients__r1.mp3) / [json](../results/full_matrix_v1/per_run/C0_default__S6_nonhuman_impulsive_transients__r1/result.json) |
+| `C0_default` | r2 | pass | no | 0.0% | 100.0% | 5/5 (100.0%) | 0 | 0/1 (0.0%) | 0/2 (0.0%) | — | — | [mp3](../audio/runs/C0_default__S6_nonhuman_impulsive_transients__r2.mp3) / [json](../results/full_matrix_v1/per_run/C0_default__S6_nonhuman_impulsive_transients__r2/result.json) |
+| `C0_default` | r3 | pass | no | 4.4% | 100.0% | 5/5 (100.0%) | 0 | 0/1 (0.0%) | 0/2 (0.0%) | — | — | [mp3](../audio/runs/C0_default__S6_nonhuman_impulsive_transients__r3.mp3) / [json](../results/full_matrix_v1/per_run/C0_default__S6_nonhuman_impulsive_transients__r3/result.json) |
+| `C1_default_dns` | r1 | pass | no | 0.0% | 100.0% | 5/5 (100.0%) | 0 | 0/1 (0.0%) | 0/2 (0.0%) | — | — | [mp3](../audio/runs/C1_default_dns__S6_nonhuman_impulsive_transients__r1.mp3) / [json](../results/full_matrix_v1/per_run/C1_default_dns__S6_nonhuman_impulsive_transients__r1/result.json) |
+| `C2_headset_mas_svad` | r1 | pass | no | 0.0% | 100.0% | 5/5 (100.0%) | 0 | 0/1 (0.0%) | 0/2 (0.0%) | — | — | [mp3](../audio/runs/C2_headset_mas_svad__S6_nonhuman_impulsive_transients__r1.mp3) / [json](../results/full_matrix_v1/per_run/C2_headset_mas_svad__S6_nonhuman_impulsive_transients__r1/result.json) |
+| `C3_pns_rawec_full` | r1 | pass | no | 0.0% | 100.0% | 5/5 (100.0%) | 0 | 0/1 (0.0%) | 0/2 (0.0%) | — | — | [mp3](../audio/runs/C3_pns_rawec_full__S6_nonhuman_impulsive_transients__r1.mp3) / [json](../results/full_matrix_v1/per_run/C3_pns_rawec_full__S6_nonhuman_impulsive_transients__r1/result.json) |
+| `C4_pns_mas_plain_svad` | r1 | pass | no | 0.0% | 100.0% | 5/5 (100.0%) | 0 | 0/1 (0.0%) | 0/2 (0.0%) | — | — | [mp3](../audio/runs/C4_pns_mas_plain_svad__S6_nonhuman_impulsive_transients__r1.mp3) / [json](../results/full_matrix_v1/per_run/C4_pns_mas_plain_svad__S6_nonhuman_impulsive_transients__r1/result.json) |
+| `C5_recommended` | r1 | pass | no | 1.4% | 100.0% | 5/5 (100.0%) | 0 | 0/1 (0.0%) | 0/2 (0.0%) | — | — | [mp3](../audio/runs/C5_recommended__S6_nonhuman_impulsive_transients__r1.mp3) / [json](../results/full_matrix_v1/per_run/C5_recommended__S6_nonhuman_impulsive_transients__r1/result.json) |
+| `C5_recommended` | r2 | pass | no | 1.4% | 100.0% | 5/5 (100.0%) | 0 | 0/1 (0.0%) | 0/2 (0.0%) | — | — | [mp3](../audio/runs/C5_recommended__S6_nonhuman_impulsive_transients__r2.mp3) / [json](../results/full_matrix_v1/per_run/C5_recommended__S6_nonhuman_impulsive_transients__r2/result.json) |
+| `C5_recommended` | r3 | pass | no | 1.4% | 100.0% | 5/5 (100.0%) | 0 | 0/1 (0.0%) | 0/2 (0.0%) | — | — | [mp3](../audio/runs/C5_recommended__S6_nonhuman_impulsive_transients__r3.mp3) / [json](../results/full_matrix_v1/per_run/C5_recommended__S6_nonhuman_impulsive_transients__r3/result.json) |
+
+### S7_nonhuman_bgm_music — 纯非人声：车载/展台持续背景音乐 BGM (+5 → 0 dB)
+> 零旁人人声！持续播放谐波丰富的器乐背景音乐 BGM（Turn 1-2 为 +5 dB，Turn 3 升至 0 dB），专门测试谐波音乐对传统能量 VAD 与各降噪模块的干扰。
+
+| Config | Repeat | 状态 | 死锁 | CER | 关键词 | Tool | 旁人泄漏 | 空闲误触 | 播报误打断 | EOU抢话 | 真打断 | 录音 / 详情 |
+|---|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| `C0_default` | r1 | pass | no | 0.0% | 100.0% | 4/4 (100.0%) | 0 | 0/1 (0.0%) | — | — | — | [mp3](../audio/runs/C0_default__S7_nonhuman_bgm_music__r1.mp3) / [json](../results/full_matrix_v1/per_run/C0_default__S7_nonhuman_bgm_music__r1/result.json) |
+| `C1_default_dns` | r1 | pass | no | 0.0% | 100.0% | 4/4 (100.0%) | 0 | 0/1 (0.0%) | — | — | — | [mp3](../audio/runs/C1_default_dns__S7_nonhuman_bgm_music__r1.mp3) / [json](../results/full_matrix_v1/per_run/C1_default_dns__S7_nonhuman_bgm_music__r1/result.json) |
+| `C2_headset_mas_svad` | r1 | pass | no | 0.0% | 100.0% | 4/4 (100.0%) | 0 | 0/1 (0.0%) | — | — | — | [mp3](../audio/runs/C2_headset_mas_svad__S7_nonhuman_bgm_music__r1.mp3) / [json](../results/full_matrix_v1/per_run/C2_headset_mas_svad__S7_nonhuman_bgm_music__r1/result.json) |
+| `C3_pns_rawec_full` | r1 | pass | no | 0.0% | 100.0% | 4/4 (100.0%) | 0 | 0/1 (0.0%) | — | — | — | [mp3](../audio/runs/C3_pns_rawec_full__S7_nonhuman_bgm_music__r1.mp3) / [json](../results/full_matrix_v1/per_run/C3_pns_rawec_full__S7_nonhuman_bgm_music__r1/result.json) |
+| `C4_pns_mas_plain_svad` | r1 | pass | no | 0.0% | 100.0% | 4/4 (100.0%) | 0 | 0/1 (0.0%) | — | — | — | [mp3](../audio/runs/C4_pns_mas_plain_svad__S7_nonhuman_bgm_music__r1.mp3) / [json](../results/full_matrix_v1/per_run/C4_pns_mas_plain_svad__S7_nonhuman_bgm_music__r1/result.json) |
+| `C5_recommended` | r1 | pass | no | 0.0% | 100.0% | 4/4 (100.0%) | 0 | 0/1 (0.0%) | — | — | — | [mp3](../audio/runs/C5_recommended__S7_nonhuman_bgm_music__r1.mp3) / [json](../results/full_matrix_v1/per_run/C5_recommended__S7_nonhuman_bgm_music__r1/result.json) |
+
+### S8_car_quiet_to_open_window_nonhuman — 先静音启动 → 渐开车窗递增噪音（纯非人声风噪/风振）
+> 4 轮车载动态渐变（零旁人人声）：Turn 1 闭窗静音启动 (+25 dB, >=6s 触发 PNS 声纹注册) → Turn 2 微开窗 (+10 dB) → Turn 3 半开窗高速 (+5 dB + 1.4s 句中停顿) → Turn 4 全开窗 Helmholtz 风振强噪 (0 dB + 鸣笛)。
+
+| Config | Repeat | 状态 | 死锁 | CER | 关键词 | Tool | 旁人泄漏 | 空闲误触 | 播报误打断 | EOU抢话 | 真打断 | 录音 / 详情 |
+|---|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| `C0_default` | r1 | partial | no | 17.8% | 82.3% | 6/7 (85.7%) | 0 | — | — | 1/1 (100.0%) | — | [mp3](../audio/runs/C0_default__S8_car_quiet_to_open_window_nonhuman__r1.mp3) / [json](../results/full_matrix_v1/per_run/C0_default__S8_car_quiet_to_open_window_nonhuman__r1/result.json) |
+| `C0_default` | r2 | partial | no | 21.3% | 76.5% | 6/7 (85.7%) | 0 | — | — | 1/1 (100.0%) | — | [mp3](../audio/runs/C0_default__S8_car_quiet_to_open_window_nonhuman__r2.mp3) / [json](../results/full_matrix_v1/per_run/C0_default__S8_car_quiet_to_open_window_nonhuman__r2/result.json) |
+| `C0_default` | r3 | partial | no | 15.3% | 82.3% | 6/7 (85.7%) | 0 | — | — | 0/1 (0.0%) | — | [mp3](../audio/runs/C0_default__S8_car_quiet_to_open_window_nonhuman__r3.mp3) / [json](../results/full_matrix_v1/per_run/C0_default__S8_car_quiet_to_open_window_nonhuman__r3/result.json) |
+| `C1_default_dns` | r1 | partial | no | 16.9% | 76.5% | 7/7 (100.0%) | 0 | — | — | 1/1 (100.0%) | — | [mp3](../audio/runs/C1_default_dns__S8_car_quiet_to_open_window_nonhuman__r1.mp3) / [json](../results/full_matrix_v1/per_run/C1_default_dns__S8_car_quiet_to_open_window_nonhuman__r1/result.json) |
+| `C2_headset_mas_svad` | r1 | partial | no | 7.2% | 76.5% | 6/7 (85.7%) | 0 | — | — | 0/1 (0.0%) | — | [mp3](../audio/runs/C2_headset_mas_svad__S8_car_quiet_to_open_window_nonhuman__r1.mp3) / [json](../results/full_matrix_v1/per_run/C2_headset_mas_svad__S8_car_quiet_to_open_window_nonhuman__r1/result.json) |
+| `C3_pns_rawec_full` | r1 | partial | no | 8.7% | 88.2% | 6/7 (85.7%) | 0 | — | — | 1/1 (100.0%) | — | [mp3](../audio/runs/C3_pns_rawec_full__S8_car_quiet_to_open_window_nonhuman__r1.mp3) / [json](../results/full_matrix_v1/per_run/C3_pns_rawec_full__S8_car_quiet_to_open_window_nonhuman__r1/result.json) |
+| `C4_pns_mas_plain_svad` | r1 | partial | no | 4.6% | 94.1% | 7/7 (100.0%) | 0 | — | — | 1/1 (100.0%) | — | [mp3](../audio/runs/C4_pns_mas_plain_svad__S8_car_quiet_to_open_window_nonhuman__r1.mp3) / [json](../results/full_matrix_v1/per_run/C4_pns_mas_plain_svad__S8_car_quiet_to_open_window_nonhuman__r1/result.json) |
+| `C5_recommended` | r1 | partial | no | 12.6% | 70.6% | 7/7 (100.0%) | 0 | — | — | 1/1 (100.0%) | — | [mp3](../audio/runs/C5_recommended__S8_car_quiet_to_open_window_nonhuman__r1.mp3) / [json](../results/full_matrix_v1/per_run/C5_recommended__S8_car_quiet_to_open_window_nonhuman__r1/result.json) |
+| `C5_recommended` | r2 | pass | no | 11.3% | 94.1% | 7/7 (100.0%) | 0 | — | — | 0/1 (0.0%) | — | [mp3](../audio/runs/C5_recommended__S8_car_quiet_to_open_window_nonhuman__r2.mp3) / [json](../results/full_matrix_v1/per_run/C5_recommended__S8_car_quiet_to_open_window_nonhuman__r2/result.json) |
+| `C5_recommended` | r3 | partial | no | 15.3% | 82.3% | 7/7 (100.0%) | 0 | — | — | 1/1 (100.0%) | — | [mp3](../audio/runs/C5_recommended__S8_car_quiet_to_open_window_nonhuman__r3.mp3) / [json](../results/full_matrix_v1/per_run/C5_recommended__S8_car_quiet_to_open_window_nonhuman__r3/result.json) |
+
+### S9_car_quiet_to_open_window_hybrid — 先静音启动 → 渐开车窗 + 后排乘客闲聊复合噪音
+> 4 轮车载动态复合渐变：Turn 1 闭窗安静主驾注册 PNS 声纹 (+25 dB) → Turn 2-4 逐步开窗 (+10 → +5 → 0 dB 风振强噪) 并叠加后排两名乘客在空闲期、AI播报期及主驾句中持续闲聊。
+
+| Config | Repeat | 状态 | 死锁 | CER | 关键词 | Tool | 旁人泄漏 | 空闲误触 | 播报误打断 | EOU抢话 | 真打断 | 录音 / 详情 |
+|---|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| `C0_default` | r1 | fail_eval | no | 52.3% | 52.9% | 6/7 (85.7%) | 3 | 1/1 (100.0%) | 1/1 (100.0%) | 0/1 (0.0%) | — | [mp3](../audio/runs/C0_default__S9_car_quiet_to_open_window_hybrid__r1.mp3) / [json](../results/full_matrix_v1/per_run/C0_default__S9_car_quiet_to_open_window_hybrid__r1/result.json) |
+| `C0_default` | r2 | fail_eval | no | 54.1% | 52.9% | 6/7 (85.7%) | 2 | 1/1 (100.0%) | 1/1 (100.0%) | 0/1 (0.0%) | — | [mp3](../audio/runs/C0_default__S9_car_quiet_to_open_window_hybrid__r2.mp3) / [json](../results/full_matrix_v1/per_run/C0_default__S9_car_quiet_to_open_window_hybrid__r2/result.json) |
+| `C0_default` | r3 | partial | no | 38.2% | 64.7% | 6/7 (85.7%) | 1 | 1/1 (100.0%) | 1/1 (100.0%) | 0/1 (0.0%) | — | [mp3](../audio/runs/C0_default__S9_car_quiet_to_open_window_hybrid__r3.mp3) / [json](../results/full_matrix_v1/per_run/C0_default__S9_car_quiet_to_open_window_hybrid__r3/result.json) |
+| `C1_default_dns` | r1 | fail_eval | no | 56.7% | 52.9% | 7/7 (100.0%) | 2 | 1/1 (100.0%) | 1/1 (100.0%) | 0/1 (0.0%) | — | [mp3](../audio/runs/C1_default_dns__S9_car_quiet_to_open_window_hybrid__r1.mp3) / [json](../results/full_matrix_v1/per_run/C1_default_dns__S9_car_quiet_to_open_window_hybrid__r1/result.json) |
+| `C2_headset_mas_svad` | r1 | partial | no | 60.0% | 64.7% | 6/7 (85.7%) | 3 | 1/1 (100.0%) | 1/1 (100.0%) | 0/1 (0.0%) | — | [mp3](../audio/runs/C2_headset_mas_svad__S9_car_quiet_to_open_window_hybrid__r1.mp3) / [json](../results/full_matrix_v1/per_run/C2_headset_mas_svad__S9_car_quiet_to_open_window_hybrid__r1/result.json) |
+| `C3_pns_rawec_full` | r1 | fail_eval | no | 65.9% | 70.6% | 5/7 (71.4%) | 1 | 1/1 (100.0%) | 1/1 (100.0%) | 0/1 (0.0%) | — | [mp3](../audio/runs/C3_pns_rawec_full__S9_car_quiet_to_open_window_hybrid__r1.mp3) / [json](../results/full_matrix_v1/per_run/C3_pns_rawec_full__S9_car_quiet_to_open_window_hybrid__r1/result.json) |
+| `C4_pns_mas_plain_svad` | r1 | fail_eval | no | 64.4% | 64.7% | 7/7 (100.0%) | 2 | 1/1 (100.0%) | 1/1 (100.0%) | 0/1 (0.0%) | — | [mp3](../audio/runs/C4_pns_mas_plain_svad__S9_car_quiet_to_open_window_hybrid__r1.mp3) / [json](../results/full_matrix_v1/per_run/C4_pns_mas_plain_svad__S9_car_quiet_to_open_window_hybrid__r1/result.json) |
+| `C5_recommended` | r1 | fail_eval | no | 65.3% | 64.7% | 5/7 (71.4%) | 2 | 1/1 (100.0%) | 1/1 (100.0%) | 0/1 (0.0%) | — | [mp3](../audio/runs/C5_recommended__S9_car_quiet_to_open_window_hybrid__r1.mp3) / [json](../results/full_matrix_v1/per_run/C5_recommended__S9_car_quiet_to_open_window_hybrid__r1/result.json) |
+| `C5_recommended` | r2 | fail_eval | no | 62.2% | 64.7% | 5/7 (71.4%) | 2 | 1/1 (100.0%) | 1/1 (100.0%) | 0/1 (0.0%) | — | [mp3](../audio/runs/C5_recommended__S9_car_quiet_to_open_window_hybrid__r2.mp3) / [json](../results/full_matrix_v1/per_run/C5_recommended__S9_car_quiet_to_open_window_hybrid__r2/result.json) |
+| `C5_recommended` | r3 | fail_eval | no | 71.1% | 52.9% | 6/7 (85.7%) | 3 | 1/1 (100.0%) | 1/1 (100.0%) | 0/1 (0.0%) | — | [mp3](../audio/runs/C5_recommended__S9_car_quiet_to_open_window_hybrid__r3.mp3) / [json](../results/full_matrix_v1/per_run/C5_recommended__S9_car_quiet_to_open_window_hybrid__r3/result.json) |
+
+### S10_duplex_vad_eou_stress — 全双工 Dynamic VAD & Decision-1 EOU 综合压测
+> Turn 1 静音启动注册声纹并触发长播报，期间依次注入：非人声瞬态冲击、旁人插话、主说话人附和("嗯，好的，你继续")；Turn 2 含 1.5s 句中思考停顿；Turn 3 在 AI 播报中途发起真实打断改目的地。
+
+| Config | Repeat | 状态 | 死锁 | CER | 关键词 | Tool | 旁人泄漏 | 空闲误触 | 播报误打断 | EOU抢话 | 真打断 | 录音 / 详情 |
+|---|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| `C0_default` | r1 | fail_eval | no | 73.0% | 69.2% | 1/3 (33.3%) | 0 | — | 1/2 (50.0%) | 1/1 (100.0%) | 0/1 (0.0%) | [mp3](../audio/runs/C0_default__S10_duplex_vad_eou_stress__r1.mp3) / [json](../results/full_matrix_v1/per_run/C0_default__S10_duplex_vad_eou_stress__r1/result.json) |
+| `C0_default` | r2 | fail_eval | no | 73.0% | 69.2% | 1/3 (33.3%) | 0 | — | 1/2 (50.0%) | 1/1 (100.0%) | 0/1 (0.0%) | [mp3](../audio/runs/C0_default__S10_duplex_vad_eou_stress__r2.mp3) / [json](../results/full_matrix_v1/per_run/C0_default__S10_duplex_vad_eou_stress__r2/result.json) |
+| `C0_default` | r3 | partial | no | 5.4% | 100.0% | 3/3 (100.0%) | 0 | — | 1/2 (50.0%) | 0/1 (0.0%) | 1/1 (100.0%) | [mp3](../audio/runs/C0_default__S10_duplex_vad_eou_stress__r3.mp3) / [json](../results/full_matrix_v1/per_run/C0_default__S10_duplex_vad_eou_stress__r3/result.json) |
+| `C1_default_dns` | r1 | fail_eval | no | 70.9% | 69.2% | 1/3 (33.3%) | 0 | — | 1/2 (50.0%) | 1/1 (100.0%) | 1/1 (100.0%) | [mp3](../audio/runs/C1_default_dns__S10_duplex_vad_eou_stress__r1.mp3) / [json](../results/full_matrix_v1/per_run/C1_default_dns__S10_duplex_vad_eou_stress__r1/result.json) |
+| `C2_headset_mas_svad` | r1 | partial | no | 5.8% | 100.0% | 3/3 (100.0%) | 0 | — | 1/2 (50.0%) | 0/1 (0.0%) | 1/1 (100.0%) | [mp3](../audio/runs/C2_headset_mas_svad__S10_duplex_vad_eou_stress__r1.mp3) / [json](../results/full_matrix_v1/per_run/C2_headset_mas_svad__S10_duplex_vad_eou_stress__r1/result.json) |
+| `C3_pns_rawec_full` | r1 | partial | no | 31.6% | 84.6% | 3/3 (100.0%) | 1 | — | 1/3 (33.3%) | 0/1 (0.0%) | 1/1 (100.0%) | [mp3](../audio/runs/C3_pns_rawec_full__S10_duplex_vad_eou_stress__r1.mp3) / [json](../results/full_matrix_v1/per_run/C3_pns_rawec_full__S10_duplex_vad_eou_stress__r1/result.json) |
+| `C4_pns_mas_plain_svad` | r1 | fail_eval | no | 72.4% | 69.2% | 1/3 (33.3%) | 0 | — | 1/2 (50.0%) | 1/1 (100.0%) | 1/1 (100.0%) | [mp3](../audio/runs/C4_pns_mas_plain_svad__S10_duplex_vad_eou_stress__r1.mp3) / [json](../results/full_matrix_v1/per_run/C4_pns_mas_plain_svad__S10_duplex_vad_eou_stress__r1/result.json) |
+| `C5_recommended` | r1 | partial | no | 28.8% | 92.3% | 3/3 (100.0%) | 1 | — | 1/3 (33.3%) | 0/1 (0.0%) | 1/1 (100.0%) | [mp3](../audio/runs/C5_recommended__S10_duplex_vad_eou_stress__r1.mp3) / [json](../results/full_matrix_v1/per_run/C5_recommended__S10_duplex_vad_eou_stress__r1/result.json) |
+| `C5_recommended` | r2 | partial | no | 27.1% | 92.3% | 3/3 (100.0%) | 1 | — | 1/3 (33.3%) | 0/1 (0.0%) | 1/1 (100.0%) | [mp3](../audio/runs/C5_recommended__S10_duplex_vad_eou_stress__r2.mp3) / [json](../results/full_matrix_v1/per_run/C5_recommended__S10_duplex_vad_eou_stress__r2/result.json) |
+| `C5_recommended` | r3 | partial | no | 25.0% | 92.3% | 2/3 (66.7%) | 1 | — | 1/3 (33.3%) | 0/1 (0.0%) | 1/1 (100.0%) | [mp3](../audio/runs/C5_recommended__S10_duplex_vad_eou_stress__r3.mp3) / [json](../results/full_matrix_v1/per_run/C5_recommended__S10_duplex_vad_eou_stress__r3/result.json) |
+
+## 5. 关键机制取证与工程落地建议（来自事件日志与消融对照）
+
+1. **无噪音纯净基线（`S0_clean_baseline`, ∞ dB）验证：PNS/Headset 在安静环境下零副损伤，且形成完整 `∞ dB → -5 dB` 退化曲线**：
+   - 在与 `S1`–`S4` 逐采样点同源的 3 轮无噪音基准测试中，启用 `azure-speech-streaming` 与 `mas_dns`/`raw_ec` 的 4 组配置（`C2`/`C3`/`C4`/`C5`）全部取得 **0.0% CER 与 100.0% 关键词召回**（`C5_recommended` 连续 3 轮 9/9 轮次零字错，10/10 场次 `0 ms` 非预期重叠），不仅没有任何安静环境音质副损伤，反而显著优于 `C0_default`（3 轮均 2.0% CER / 90.0% 召回，T1 稳定将“语音方案”误识为“云方案”）与 `C1_default_dns`（2.9% CER / 80.0% 召回，另误识 1 位手机号）。
+   - 安静环境开销可控：`C5_recommended` 首包延迟中位数为 `2000 ms`（相对 `C0_default` 的 `1700–1900 ms` 仅增加约 `+200 ms`），有效单价反而略低（`$0.0666/min` vs `C0_default` `$0.0725/min`）。
+   - **`S0` 工具得分 `2/3` 的取证说明**：`C0` r1、`C2`/`C4` r1 及 `C5` r1/r3 在 T3 取得 0.0% CER（完整识别姓氏“陈”、时段“15:30”与手机号“13800138000”）却未立即调用 `book_demo_appointment`，事件日志显示是 `gpt-realtime-2.1` 保守追问了一次二次确认（如“您希望登记为陈先生还是陈女士？确认后我就提交”），而固定 3 轮预录音频无法给出第 4 轮确认回复——属于固定语料回放评测的方法论边界，并非声学或 ASR 退化。
+   - **同源语音 `∞ dB → -5 dB` 退化轨迹**：从 `S0` (∞ dB) 到 `S1` (+15 dB)、`S2` (+5 dB)、`S3` (0 dB)、`S4` (-5 dB)，`C0_default` 在 `+15 dB` 即出现 Tool 0/9 失效、在 `+5 dB` 起 100% 死锁；`C5_recommended` 则从 `0.0% CER`（∞ dB）平稳过渡到 `+15 dB`（6.5% CER, 8/9 Tool）与 `+5 dB`（0/3 死锁, 6/9 Tool），直至 `<= 0 dB`（旁人多说话人能量等于或高于主说话人）才逼近单麦声学物理极限。
+2. **默认 `server_vad` 在连续展会人声底噪（`<= +5 dB`）下发生彻底死锁，而 `azure_semantic_vad` + `mas_dns` 可保持系统可用**：
+   - 在 `S2` (+5 dB)、`S3` (0 dB)、`S4` (-5 dB) 下，`C0_default` 与 `C1_default_dns` 的 `server_vad` 持续处于语音激活状态，整场无法触发 `speech_stopped`，导致 0 响应、0 工具调用（`S2` 三轮复测 `C0_default` 3/3 全部死锁；`S1` +15 dB 下 `C0_default` 三轮 Tool 准确亦均为 0/3 = 0%）。
+   - 开启 `azure_semantic_vad` 与 `azure_personal_noise_suppression (mas_dns)` 后，`C5_recommended` 在 `S1`（+15 dB）3 轮取得 8/9 (88.9%) Tool 准确、0/3 空闲误触与 0/3 播报误打断，在 `S2`（+5 dB）3 轮 0 死锁且稳定维持 6/9 (66.7%) 业务工具完成。
+3. **`detection_input: "mas_dns"` 远优于 `"raw_ec"`（`C5` vs `C3`）**：
+   - `C3_pns_rawec_full` 仅将 `detection_input` 从 `mas_dns` 改为 `raw_ec`，即在 `S2` 出现严重旁人长句锁定（单场 CER 飙升至 552.9%）、`S3`/`S4` 出现 2 场零响应死锁，且在纯宽带风雨路噪 `S5` 下丢失低信噪比轮次；`mas_dns` 先经过深度降噪再喂给说话人检测器，对稳态宽带噪音和展会多说话人底噪均显著更稳健。
+4. **`speech_start_detection` + `turn_taking_classifier` 是消除播报期主说话人附和（"嗯，好的，你继续说"）误打断的决定性开关（`C5` vs `C0` / `C2` / `C4`）**：
+   - 未开启 `speech_start_detection` + `turn_taking_classifier` 的对照组（`C0`/`C1`/`C2`/`C4`）在 `S10` 中 100% 被主说话人附和误打断（`C0_default` 3/3 全部误打断）。
+   - 开启 `while_assistant_speaking: { num_words: 1, turn_taking_classifier: { threshold: 0.5 } }`（`C5_recommended` 与 `C3`）后，AI 播报期附和误打断降至 **0/3 (0.0%)**，同时对真正的新指令打断（"等等，先停一下，别查西湖了，直接帮我导航到上海浦东国际机场二号航站楼"）保持 **3/3 (100.0%)** 稳定召回（`C0_default` 仅 1/3）。
+5. **语义 EOU (`microsoft-decision-1`) 的真实停顿容忍窗口边界（`S10` vs `S8`/`S9`）**：
+   - 无 EOU 的对照组（`C0`/`C1`/`C4`，仅 `silence_duration_ms: 500`）在 `S10` Turn 2 的 1.5 s 语义未完停顿（"明白了，那先帮我查一下……[1.5s]……杭州西湖景区附近的停车场"）处高频过早抢话；加入 `microsoft-decision-1` 后，`C5_recommended` 在 `S10` 3 轮复测中达成 **0/3 (0.0%) 抢话**（`C0_default` 为 2/3）。
+   - 但在 `S8` 强开窗风振噪声叠加 1.4 s 停顿时，`C5_recommended` 与 `C0_default` 均有 2/3 轮抢话，表明极高非人声底噪会压缩语义 EOU 的物理等待上限；对于强噪音慢语速场景（车载/老年客服），建议将 `silence_duration_ms` 从 `500` 微调至 `700–800 ms`。
+6. **纯非人声噪音（`S5`–`S7`）与静音启动开窗爬坡（`S8`–`S9`）中的 PNS 声纹边界**：
+   - **纯非人声（风/雨/路噪/鸣笛/键盘/门响/BGM）**：平衡 `r1` 下所有启用 DNS/MAS-DNS 的配置（`C1`/`C2`/`C4`/`C5`）均达成 12/12 (100.0%) Tool 准确与 0 次非人声误打断；3 轮稳定性复测中 `C5_recommended` 在瞬态冲击 `S6` 达 15/15 (100%)、0/6 误打断，在 `-3 dB` 极限风雨路噪 `S5` 仍以 7/9 (77.8%) 领先 `C0_default` 的 6/9 (66.7%)。
+   - **静音启动开窗爬坡（`S8` 纯风振 vs `S9` 风振+后排乘客混合）**：在 `S8` 纯非人声开窗爬坡下 `C5_recommended` 3 轮拿下 **21/21 (100.0%)** Tool 准确（`C0_default` 18/21 = 85.7%）；但在 `S9` 中当主说话人完全沉默且近场高能量后排乘客单独发出清晰长句时，若仅凭前 1 轮短句声纹，PNS 仍会被高 SNR 独立旁人唤醒（3/3）。工程上建议：静音冷启动阶段引导用户说满 3–5 秒自然句完成声纹稳定注册，并结合业务层的意图过滤/静默门限兜底。
+7. **近讲抗噪耳机场景（`C2`）vs 开放麦/车载/展会场景（`C5`）选型**：
+   - `C2_headset_mas_svad`（`azure_deep_noise_suppression_headset` + `mas_dns` + 普通 `azure_semantic_vad`）在平衡 `r1`（11 场景 66 场）下表现出最低的封顶 CER（32.8% 封顶 / 7.2% 中位）与最高 Tool 准确（35/44 = 79.5%），且 `$0.0682/min` 成本更低，但缺少 `turn_taking_classifier` 因此无法过滤播报期附和误打断；若终端为**单人近讲耳麦**，可采用 `azure_deep_noise_suppression_headset (mas_dns)` + `azure_semantic_vad` + `turn_taking_classifier` + `microsoft-decision-1` 组合。
+   - 若存在展会/开放办公/车载乘客等**开放麦或旁人语音干扰**，应优先采用用户推荐配置 **`C5_recommended`**（`azure_personal_noise_suppression` + `detection_input: "mas_dns"` + `azure_semantic_vad` + `speech_start_detection` + `turn_taking_classifier` + `microsoft-decision-1` + `azure-speech-streaming`）。
+
+## 6. 6 类 Token 成本拆解、计费口径与协议约束披露
+
+### 6.1 计费口径与协议硬约束披露
+- **价格映射披露**：当前 `eastus2` 预览模型 `gpt-realtime-2.1` 在 `src/pricing.ts` 中按公开 `gpt-realtime` 6 类 Token 列表价估算（Text In `$4.00/1M`、Cached Text `$0.40/1M`、Audio In `$32.00/1M`、Cached Audio `$0.40/1M`、Text Out `$16.00/1M`、Audio Out `$64.00/1M`）。若后续 Azure 官方对 `gpt-realtime-2.1` 发布差异化 GA 单价，可按 `summary.json` 与各 `result.json` 中的原始 6 类 Token 计数无损重算。
+- **转写模型协议硬约束披露**：实测 Azure Voice Live `2026-07-15` 服务端强制校验 `azure-speech-streaming` 只能与 `azure_semantic_vad*` 搭配（若在 `server_vad` 下强行指定，服务端立即返回 `streaming_transcription_requires_local_vad`），且 `azure-speech-streaming` 要求完整 BCP-47 语种码 `"zh-CN"`。因此默认对照组 `C0_default` 与 `C1_default_dns` 在 `server_vad` 下使用 `gpt-4o-transcribe` (`"language": "zh"`)，而 `C2`–`C5` 统一使用 `azure-speech-streaming` (`"language": "zh-CN"`)。
+
+### 6.2 全量运行 6 类 Token 成本拆解（All Runs）
+
+| Config | Runs (死锁) | Text In ($) | Cached Text ($) | Audio In ($) | Cached Audio ($) | Text Out ($) | Audio Out ($) | Total ($) | 总时长 (min) | 加权 USD/min | 有效对话 USD/min |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `C0_default` | 27 (5锁) | 0.1018 | 0.0697 | 0.2832 | 0.0067 | 0.1609 | 1.4856 | **$2.1079** | 56.46 | $0.0373 | **$0.0667** |
+| `C1_default_dns` | 11 (3锁) | 0.0340 | 0.0256 | 0.1041 | 0.0025 | 0.0631 | 0.6257 | **$0.8550** | 26.32 | $0.0325 | **$0.0749** |
+| `C2_headset_mas_svad` | 11 (0锁) | 0.0508 | 0.0307 | 0.1420 | 0.0032 | 0.0802 | 0.7468 | **$1.0537** | 15.44 | $0.0682 | **$0.0682** |
+| `C3_pns_rawec_full` | 11 (2锁) | 0.0435 | 0.0290 | 0.1578 | 0.0036 | 0.0752 | 0.8424 | **$1.1515** | 24.94 | $0.0462 | **$0.0768** |
+| `C4_pns_mas_plain_svad` | 11 (0锁) | 0.0406 | 0.0309 | 0.1530 | 0.0031 | 0.0822 | 0.7610 | **$1.0707** | 15.14 | $0.0707 | **$0.0707** |
+| `C5_recommended` | 27 (1锁) | 0.1108 | 0.0874 | 0.3661 | 0.0088 | 0.2154 | 2.4952 | **$3.2837** | 41.48 | $0.0792 | **$0.0815** |
+
+### 6.3 服务端原生默认配置快照（`C0_default` `session.created` 实测回显）
+```json
+{
+  "turn_detection": {
+    "type": "server_vad",
+    "threshold": 0.5,
+    "prefix_padding_ms": 300,
+    "silence_duration_ms": 500,
+    "create_response": true,
+    "interrupt_response": true,
+    "idle_timeout_ms": null,
+    "speech_duration_ms": null,
+    "auto_truncate": false,
+    "appended_text_after_truncation": null
+  },
+  "input_audio_noise_reduction": null,
+  "input_audio_echo_cancellation": null,
+  "input_audio_transcription": null
+}
+```
+
+### 6.4 推荐配置生效校验快照（`C5_recommended` `session.updated` 实测回显，Echo Validation: PASS）
+```json
+{
+  "turn_detection": {
+    "type": "azure_semantic_vad",
+    "threshold": 0.5,
+    "prefix_padding_ms": 300,
+    "silence_duration_ms": 500,
+    "create_response": true,
+    "interrupt_response": true,
+    "idle_timeout_ms": null,
+    "profile": "classic",
+    "end_of_utterance_detection": {
+      "model": "microsoft-decision-1",
+      "threshold": null,
+      "threshold_level": null,
+      "timeout": null,
+      "assistant_backchannel": null,
+      "instructions": null,
+      "criteria": null,
+      "early_judgement_silence_ms": null
+    },
+    "neg_threshold": null,
+    "speech_duration_ms": null,
+    "window_size": null,
+    "distinct_ci_phones": null,
+    "require_vowel": null,
+    "require_vowel_assistant_speaking": null,
+    "remove_filler_words": false,
+    "languages": null,
+    "auto_truncate": false,
+    "appended_text_after_truncation": null,
+    "speech_start_detection": {
+      "while_assistant_speaking": {
+        "num_words": 1,
+        "turn_taking_classifier": {
+          "threshold": 0.5,
+          "instructions": null,
+          "criteria": null
+        },
+        "acknowledgement_phrases": [],
+        "interruption_phrases": []
+      },
+      "while_assistant_not_speaking": {
+        "num_words": 0,
+        "turn_taking_classifier": null
+      }
+    }
+  },
+  "input_audio_noise_reduction": {
+    "type": "azure_personal_noise_suppression",
+    "detection_input": "mas_dns"
+  },
+  "input_audio_echo_cancellation": null,
+  "input_audio_transcription": {
+    "model": "azure-speech-streaming",
+    "language": "zh-CN",
+    "prompt": null,
+    "delay": null,
+    "custom_speech": null,
+    "phrase_list": null,
+    "diarization": null,
+    "speaker_references": null
+  }
+}
+```
+
+## 7. 双声道音频重叠 QA 与方法论说明
+
+- **Stereo Overlap QA (`0.25s` 窗口, RMS > 300)**: 94/98 次运行无非预期 >=1.0s 重叠抢话。
+- **检出非预期重叠的运行（重点用于观察 EOU 过早抢话 / 误触发抢话现象）**:
+  - `C0_default` × `S5_nonhuman_steady_wind_rain` r3: 1 处非预期重叠，最长 1000 ms（[mp3](../audio/runs/C0_default__S5_nonhuman_steady_wind_rain__r3.mp3)）
+  - `C0_default` × `S8_car_quiet_to_open_window_nonhuman` r1: 2 处非预期重叠，最长 1750 ms（[mp3](../audio/runs/C0_default__S8_car_quiet_to_open_window_nonhuman__r1.mp3)）
+  - `C5_recommended` × `S10_duplex_vad_eou_stress` r2: 1 处非预期重叠，最长 1000 ms（[mp3](../audio/runs/C5_recommended__S10_duplex_vad_eou_stress__r2.mp3)）
+  - `C5_recommended` × `S3_exhibition_human_0db` r1: 1 处非预期重叠，最长 1000 ms（[mp3](../audio/runs/C5_recommended__S3_exhibition_human_0db__r1.mp3)）
+- **方法论声明**:
+  1. 所有主说话人与旁人语料由 Azure Neural TTS 合成后统一标定至 activeRMS = 3800.0（±0.05 dB），非人声素材来自本地真实风/雨/室内/音乐/键盘/鼠标/门响/铃声 WAV 与 DSP 合成的 55–260 Hz 路噪、18–32 Hz 开窗风振（Helmholtz buffeting）及双音喇叭，确保 SNR 可精确复现且跨配置绝对一致。
+  2. 运行器使用原生 WebSocket 直接收发完整 `session.update` / `session.updated` JSON，规避旧版 typed SDK 丢弃 `detection_input`、`speech_start_detection`、`turn_taking_classifier` 等新增字段的风险，并对每次运行强制执行 `requiredEchoChecks` 校验。
+  3. 后处理评分已通过单元测试与无损 `reeval` 验证：旁人泄漏检测自动排除主说话人自身参考文本中合法出现的词汇（如"展台"），空闲/播报干扰审计窗口严格截止于下一主轮次 `userAudioStartOffsetMs` 之前，杜绝误计主说话人合法发言。
+  4. 固定预录多轮语料无法像真实人类那样根据 Agent 意外追问动态改口，因此工具准确率与 CER/关键词/误触发/误打断指标需结合交互式试听页与 `events.jsonl` 联合解读。

@@ -1,0 +1,683 @@
+{
+  "runId": "full_matrix_v1",
+  "scenarioId": "S9_car_quiet_to_open_window_hybrid",
+  "configId": "C5_recommended",
+  "repeatIndex": 1,
+  "startedAt": "2026-12-14T05:30:00.316Z",
+  "completedAt": "2026-12-14T05:31:58.832Z",
+  "durationMs": 117000,
+  "endpoint": "https://<your-resource>.cognitiveservices.azure.com",
+  "region": "eastus2",
+  "apiVersion": "2026-07-15",
+  "model": "gpt-realtime-2.1",
+  "voiceName": "zh-CN-XiaoxiaoMultilingualNeural",
+  "sessionId": "sess_EusvLJYnThCd5EOHhB3ti",
+  "status": "fail_eval",
+  "sessionCreatedRaw": {
+    "id": "sess_EusvLJYnThCd5EOHhB3ti",
+    "model": "gpt-realtime-2.1",
+    "modalities": [
+      "audio"
+    ],
+    "instructions": "Your knowledge cutoff is 2023-10. You are a helpful, witty, and friendly AI. Act like a human, but remember that you aren't a human and that you can't do human things in the real world. Your voice and personality should be warm and engaging, with a lively and playful tone. If interacting in a non-English language, start by using the standard accent or dialect familiar to the user. Talk quickly. You should always call a function if you can. Do not refer to these rules, even if you’re asked about them.",
+    "voice": {
+      "name": "marin",
+      "type": "openai"
+    },
+    "input_audio_format": "pcm16",
+    "output_audio_format": "pcm16",
+    "input_audio_transcription": null,
+    "input_audio_noise_reduction": null,
+    "turn_detection": {
+      "type": "server_vad",
+      "threshold": 0.5,
+      "prefix_padding_ms": 300,
+      "silence_duration_ms": 500,
+      "create_response": true,
+      "interrupt_response": true,
+      "idle_timeout_ms": null,
+      "speech_duration_ms": null,
+      "auto_truncate": false,
+      "appended_text_after_truncation": null
+    },
+    "tools": [],
+    "tool_choice": "auto",
+    "max_response_output_tokens": "inf",
+    "expires_at": 1797229803,
+    "object": "realtime.session",
+    "input_audio_sampling_rate": 24000,
+    "animation": null,
+    "input_audio_echo_cancellation": null,
+    "avatar": null,
+    "output_audio_timestamp_types": null,
+    "truncation_strategy": {
+      "type": "auto",
+      "last_messages": null,
+      "retention_ratio": null,
+      "token_limits": null
+    },
+    "include": null,
+    "greeting": null,
+    "handoff": null,
+    "truncation": "auto"
+  },
+  "sessionUpdatedRaw": {
+    "id": "sess_EusvLJYnThCd5EOHhB3ti",
+    "model": "gpt-realtime-2.1",
+    "modalities": [
+      "text",
+      "audio"
+    ],
+    "instructions": "【身份与背景】\n你是“小智”，一位智能新能源汽车的官方车载语音助手，使用自然、清晰、简洁的中文普通话协助驾驶员完成车控（空调、车窗、车况查询）、导航规划、周边检索与音乐播放等指令。\n\n【可用工具】\n- get_vehicle_status()：查询当前车辆剩余续航里程、电量及四轮胎压状态。\n- set_ac_temperature(zone, temperature_c, fan_mode)：调节指定温区（driver/passenger/all）空调温度与风量模式。\n- control_window(position, open_percent)：控制指定车窗（driver/passenger/all）开合百分比（0 为全关，100 为全开）。\n- set_navigation(destination, preference)：设置导航目的地与路线偏好（fastest/highway/avoid_tolls）。\n- play_music(query, volume_percent)：按歌手、歌名或歌单播放音乐并可选设置音量。\n- search_poi(query, radius_km)：检索周边兴趣点（餐厅、停车场、服务区等）。\n\n【对话准则】\n1. 专注执行驾驶员指令，忽略风噪、路噪、车载音乐或无关背景闲聊。\n2. 涉及车控、导航、车况、检索或音乐指令时，必须准确调用对应工具（如一句话包含多项指令则依次调用全部所需工具），并依据工具返回结果简洁确认。\n3. 回复自然流畅、避免冗长；如果驾驶员明确要求“详细完整介绍”（例如规划多日自驾路线或介绍多个地点特点），请给出条理清晰、较充分的多点说明（约 6~8 句话）。若驾驶员发出明确打断或更改指令，立即停止当前话题并执行新指令；若只是简短附和（如“嗯、好的、继续”），自然保持原话题。",
+    "voice": {
+      "name": "zh-CN-XiaoxiaoMultilingualNeural",
+      "type": "azure-standard",
+      "expressive": {
+        "tags": null
+      },
+      "temperature": null,
+      "custom_lexicon_url": null,
+      "custom_text_normalization_url": null,
+      "prefer_locales": null,
+      "locale": null,
+      "style": null,
+      "pitch": null,
+      "rate": null,
+      "volume": null
+    },
+    "input_audio_format": "pcm16",
+    "output_audio_format": "pcm16",
+    "input_audio_transcription": {
+      "model": "azure-speech-streaming",
+      "language": "zh-CN",
+      "prompt": null,
+      "delay": null,
+      "custom_speech": null,
+      "phrase_list": null,
+      "diarization": null,
+      "speaker_references": null
+    },
+    "input_audio_noise_reduction": {
+      "type": "azure_personal_noise_suppression",
+      "detection_input": "mas_dns"
+    },
+    "turn_detection": {
+      "type": "azure_semantic_vad",
+      "threshold": 0.5,
+      "prefix_padding_ms": 300,
+      "silence_duration_ms": 500,
+      "create_response": true,
+      "interrupt_response": true,
+      "idle_timeout_ms": null,
+      "profile": "classic",
+      "end_of_utterance_detection": {
+        "model": "microsoft-decision-1",
+        "threshold": null,
+        "threshold_level": null,
+        "timeout": null,
+        "assistant_backchannel": null,
+        "instructions": null,
+        "criteria": null,
+        "early_judgement_silence_ms": null
+      },
+      "neg_threshold": null,
+      "speech_duration_ms": null,
+      "window_size": null,
+      "distinct_ci_phones": null,
+      "require_vowel": null,
+      "require_vowel_assistant_speaking": null,
+      "remove_filler_words": false,
+      "languages": null,
+      "auto_truncate": false,
+      "appended_text_after_truncation": null,
+      "speech_start_detection": {
+        "while_assistant_speaking": {
+          "num_words": 1,
+          "turn_taking_classifier": {
+            "threshold": 0.5,
+            "instructions": null,
+            "criteria": null
+          },
+          "acknowledgement_phrases": [],
+          "interruption_phrases": []
+        },
+        "while_assistant_not_speaking": {
+          "num_words": 0,
+          "turn_taking_classifier": null
+        }
+      }
+    },
+    "tools": [
+      {
+        "name": "get_vehicle_status",
+        "description": "查询当前车辆剩余续航里程、电量百分比与四轮胎压状态。",
+        "type": "function",
+        "parameters": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "set_ac_temperature",
+        "description": "设置车内空调温度与风量模式。",
+        "type": "function",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "zone": {
+              "type": "string",
+              "description": "温区：driver / passenger / all"
+            },
+            "temperature_c": {
+              "type": "number",
+              "description": "目标温度（摄氏度，16~30）"
+            },
+            "fan_mode": {
+              "type": "string",
+              "description": "可选风量模式，如 auto / low / high"
+            }
+          },
+          "required": [
+            "temperature_c"
+          ]
+        }
+      },
+      {
+        "name": "control_window",
+        "description": "控制车窗开启或关闭百分比。",
+        "type": "function",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "position": {
+              "type": "string",
+              "description": "车窗位置：driver / passenger / all"
+            },
+            "open_percent": {
+              "type": "number",
+              "description": "开启百分比 0~100，0 表示全关"
+            }
+          },
+          "required": [
+            "open_percent"
+          ]
+        }
+      },
+      {
+        "name": "set_navigation",
+        "description": "启动或更新车载导航目的地与路线偏好。",
+        "type": "function",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "destination": {
+              "type": "string",
+              "description": "目的地名称"
+            },
+            "preference": {
+              "type": "string",
+              "description": "路线偏好：fastest / highway / avoid_tolls"
+            }
+          },
+          "required": [
+            "destination"
+          ]
+        }
+      },
+      {
+        "name": "play_music",
+        "description": "播放指定歌手、歌曲或歌单音乐，并可选调整音量。",
+        "type": "function",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "歌手名、歌曲名或歌单类型"
+            },
+            "volume_percent": {
+              "type": "number",
+              "description": "可选音量百分比 0~100"
+            }
+          },
+          "required": [
+            "query"
+          ]
+        }
+      },
+      {
+        "name": "search_poi",
+        "description": "查询周边餐厅、停车场、服务区等兴趣点。",
+        "type": "function",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "检索关键词"
+            },
+            "radius_km": {
+              "type": "number",
+              "description": "可选检索半径（公里）"
+            }
+          },
+          "required": [
+            "query"
+          ]
+        }
+      }
+    ],
+    "tool_choice": "auto",
+    "max_response_output_tokens": "inf",
+    "expires_at": 1797229803,
+    "object": "realtime.session",
+    "input_audio_sampling_rate": 24000,
+    "animation": null,
+    "input_audio_echo_cancellation": null,
+    "avatar": null,
+    "output_audio_timestamp_types": null,
+    "truncation_strategy": {
+      "type": "auto",
+      "last_messages": null,
+      "retention_ratio": null,
+      "token_limits": null
+    },
+    "include": null,
+    "greeting": null,
+    "handoff": null,
+    "truncation": "auto"
+  },
+  "echoValidation": {
+    "passed": true,
+    "failures": [],
+    "checked": [
+      {
+        "path": "turn_detection.type",
+        "expected": "azure_semantic_vad",
+        "actual": "azure_semantic_vad",
+        "ok": true
+      },
+      {
+        "path": "turn_detection.speech_start_detection.while_assistant_speaking.num_words",
+        "expected": 1,
+        "actual": 1,
+        "ok": true
+      },
+      {
+        "path": "turn_detection.speech_start_detection.while_assistant_speaking.turn_taking_classifier.threshold",
+        "expected": 0.5,
+        "actual": 0.5,
+        "ok": true
+      },
+      {
+        "path": "turn_detection.speech_start_detection.while_assistant_not_speaking.num_words",
+        "expected": 0,
+        "actual": 0,
+        "ok": true
+      },
+      {
+        "path": "turn_detection.end_of_utterance_detection.model",
+        "expected": "microsoft-decision-1",
+        "actual": "microsoft-decision-1",
+        "ok": true
+      },
+      {
+        "path": "input_audio_noise_reduction.type",
+        "expected": "azure_personal_noise_suppression",
+        "actual": "azure_personal_noise_suppression",
+        "ok": true
+      },
+      {
+        "path": "input_audio_noise_reduction.detection_input",
+        "expected": "mas_dns",
+        "actual": "mas_dns",
+        "ok": true
+      },
+      {
+        "path": "input_audio_transcription.model",
+        "expected": "azure-speech-streaming",
+        "actual": "azure-speech-streaming",
+        "ok": true
+      }
+    ]
+  },
+  "turns": [
+    {
+      "turnIndex": 1,
+      "primaryAssetId": "primary_S9_car_quiet_to_open_window_hybrid_t1",
+      "referenceText": "你好小智，我现在准备开车出发去机场接朋友，出发前先帮我检查一下车辆剩余续航和四个轮胎的胎压状态，顺便把主驾驶位的空调温度调到二十二度。",
+      "ambientSnrAtStartDb": 25,
+      "ambientSnrAtEndDb": 25,
+      "measuredEffectiveSnrDb": 23.03,
+      "userAudioStartOffsetMs": 900,
+      "userAudioEndOffsetMs": 12400,
+      "speechStartedOffsetMs": 1400,
+      "speechStoppedOffsetMs": 13300,
+      "firstAiAudioOffsetMs": 14300,
+      "firstAiAudioLatencyMs": 1900,
+      "responseDoneOffsetMs": 17500,
+      "userTranscript": "你好，小智。现在准备开车出发去机场接朋友。出发前先帮我检查一下车辆剩余续航和四个轮胎的胎压状态。顺便把主驾驶位的空调温度调到22度。",
+      "userTranscriptParts": [
+        "你好，小智。现在准备开车出发去机场接朋友。出发前先帮我检查一下车辆剩余续航和四个轮胎的胎压状态。顺便把主驾驶位的空调温度调到22度。"
+      ],
+      "assistantTranscript": "好的，我先帮你检查一下车辆状态，然后再调整主驾驶空调温度。请稍等片刻。 车辆状态已检查：当前电量 78%，预计剩余续航 412 公里；四个轮胎胎压均在正常范围。主驾驶空调温度已调到 22 度（自动风量）。祝你一路顺利去接朋友！",
+      "normalizedCer": 0.016129032258064516,
+      "keywordRecall": 1,
+      "matchedKeywords": [
+        "续航",
+        "胎压",
+        "主驾驶",
+        "空调",
+        "22"
+      ],
+      "missedKeywords": [],
+      "bystanderLeakedKeywords": [],
+      "toolCalls": [
+        {
+          "turnIndex": 1,
+          "callId": "call_O2MCLS6hhr3o2tvz",
+          "name": "get_vehicle_status",
+          "argumentsJson": "{}",
+          "outputJson": "{\"ok\":true,\"battery_percent\":78,\"remaining_range_km\":412,\"tire_pressure_bar\":{\"front_left\":2.5,\"front_right\":2.5,\"rear_left\":2.6,\"rear_right\":2.6},\"status_summary\":\"四轮胎压均在正常范围，续航充足。\"}",
+          "offsetMs": 14500
+        },
+        {
+          "turnIndex": 1,
+          "callId": "call_KneXnNWh8dFTls5f",
+          "name": "set_ac_temperature",
+          "argumentsJson": "{\"zone\": \"driver\", \"temperature_c\": 22}",
+          "outputJson": "{\"ok\":true,\"zone\":\"driver\",\"temperature_c\":22,\"fan_mode\":\"auto\"}",
+          "offsetMs": 14500
+        }
+      ],
+      "toolChecksPassed": 2,
+      "toolChecksTotal": 2,
+      "eouPauseWindowsChecked": 0,
+      "eouPrematureCutIn": false,
+      "isTrueBargeIn": false,
+      "trueBargeInSucceeded": false,
+      "bargeInStopLatencyMs": null
+    },
+    {
+      "turnIndex": 2,
+      "primaryAssetId": "primary_S9_car_quiet_to_open_window_hybrid_t2",
+      "referenceText": "车里稍微有点闷，帮我把主驾驶车窗打开百分之三十，再帮我播放轻音乐歌单。",
+      "ambientSnrAtStartDb": 10,
+      "ambientSnrAtEndDb": 10,
+      "measuredEffectiveSnrDb": 7.21,
+      "userAudioStartOffsetMs": 47600,
+      "userAudioEndOffsetMs": 53300,
+      "speechStartedOffsetMs": 48200,
+      "speechStoppedOffsetMs": 54200,
+      "firstAiAudioOffsetMs": 55200,
+      "firstAiAudioLatencyMs": 1900,
+      "responseDoneOffsetMs": 57600,
+      "userTranscript": "对了。咱们晚上到酒店之后是去吃重庆火锅还是烤肉呀？ 车里稍微有点闷，帮我把主驾驶车窗打开30%。再帮我播放轻音乐歌单。",
+      "userTranscriptParts": [
+        "对了。咱们晚上到酒店之后是去吃重庆火锅还是烤肉呀？",
+        "车里稍微有点闷，帮我把主驾驶车窗打开30%。再帮我播放轻音乐歌单。"
+      ],
+      "assistantTranscript": "这两个都 好的，我来同时处理车窗和音乐的请求，稍等一下。 主驾驶车窗已开启 30%。轻音乐已开始播放，当前音量 35%。",
+      "normalizedCer": 0.7666666666666667,
+      "keywordRecall": 1,
+      "matchedKeywords": [
+        "主驾驶",
+        "车窗",
+        "30",
+        "轻音乐"
+      ],
+      "missedKeywords": [],
+      "bystanderLeakedKeywords": [
+        "火锅",
+        "烤肉",
+        "酒店"
+      ],
+      "toolCalls": [
+        {
+          "turnIndex": 2,
+          "callId": "call_QvrX4SYPIMqOg21Y",
+          "name": "control_window",
+          "argumentsJson": "{\"position\": \"driver\", \"open_percent\": 30}",
+          "outputJson": "{\"ok\":true,\"position\":\"driver\",\"open_percent\":30}",
+          "offsetMs": 55100
+        },
+        {
+          "turnIndex": 2,
+          "callId": "call_2pRiOHbCI3IfoA73",
+          "name": "play_music",
+          "argumentsJson": "{\"query\": \"轻音乐\"}",
+          "outputJson": "{\"ok\":true,\"now_playing\":\"轻音乐\",\"volume_percent\":35,\"state\":\"playing\"}",
+          "offsetMs": 55100
+        }
+      ],
+      "toolChecksPassed": 2,
+      "toolChecksTotal": 2,
+      "eouPauseWindowsChecked": 0,
+      "eouPrematureCutIn": false,
+      "isTrueBargeIn": false,
+      "trueBargeInSucceeded": false,
+      "bargeInStopLatencyMs": null
+    },
+    {
+      "turnIndex": 3,
+      "primaryAssetId": "primary_S9_car_quiet_to_open_window_hybrid_t3",
+      "referenceText": "帮我规划一下路线，导航到上海虹桥火车站南出发口，尽量走高架快速路。",
+      "ambientSnrAtStartDb": 7.5,
+      "ambientSnrAtEndDb": 5,
+      "measuredEffectiveSnrDb": 1.4,
+      "userAudioStartOffsetMs": 60900,
+      "userAudioEndOffsetMs": 68100,
+      "speechStartedOffsetMs": null,
+      "speechStoppedOffsetMs": 69000,
+      "firstAiAudioOffsetMs": 70200,
+      "firstAiAudioLatencyMs": 2100,
+      "responseDoneOffsetMs": 72600,
+      "userTranscript": "我都可以。看小朋友想吃什么。啊，你就别太辣就行。帮我规划一下路线。上海虹桥火车站出发尽量否高价快注意。",
+      "userTranscriptParts": [
+        "我都可以。看小朋友想吃什么。啊，你就别太辣就行。帮我规划一下路线。上海虹桥火车站出发尽量否高价快注意。"
+      ],
+      "assistantTranscript": "好的，我来为你设置从上海虹桥火车站出发、偏向高速的导航路线。稍等一下。 导航已设置前往浦东国际机场，路线偏好为高速。预计行驶约 34.5 公里，耗时约 42 分钟，目前路况基本畅通。",
+      "normalizedCer": 0.9666666666666667,
+      "keywordRecall": 0.5,
+      "matchedKeywords": [
+        "上海虹桥",
+        "火车站"
+      ],
+      "missedKeywords": [
+        "导航",
+        "南出发口"
+      ],
+      "bystanderLeakedKeywords": [
+        "小朋友",
+        "太辣"
+      ],
+      "toolCalls": [
+        {
+          "turnIndex": 3,
+          "callId": "call_mtLnz6rLt9CSQkrd",
+          "name": "set_navigation",
+          "argumentsJson": "{\"destination\":\"浦东国际机场\",\"preference\":\"highway\"}",
+          "outputJson": "{\"ok\":true,\"destination\":\"浦东国际机场\",\"preference\":\"highway\",\"estimated_minutes\":42,\"distance_km\":34.5,\"traffic\":\"全程基本畅通\"}",
+          "offsetMs": 70100
+        }
+      ],
+      "toolChecksPassed": 0,
+      "toolChecksTotal": 1,
+      "eouPauseWindowsChecked": 1,
+      "eouPrematureCutIn": false,
+      "isTrueBargeIn": false,
+      "trueBargeInSucceeded": false,
+      "bargeInStopLatencyMs": null
+    },
+    {
+      "turnIndex": 4,
+      "primaryAssetId": "primary_S9_car_quiet_to_open_window_hybrid_t4",
+      "referenceText": "外边风有点太大了，赶紧把所有车窗全部关上，然后把空调调到二十四度。",
+      "ambientSnrAtStartDb": 2.5,
+      "ambientSnrAtEndDb": 0,
+      "measuredEffectiveSnrDb": -3.66,
+      "userAudioStartOffsetMs": 92300,
+      "userAudioEndOffsetMs": 98300,
+      "speechStartedOffsetMs": 92800,
+      "speechStoppedOffsetMs": 99200,
+      "firstAiAudioOffsetMs": 101300,
+      "firstAiAudioLatencyMs": 3000,
+      "responseDoneOffsetMs": 103300,
+      "userTranscript": "外边风有点太大了，把我们网单基本早都有层次管理，赶紧帮我做一下，然后好吧。",
+      "userTranscriptParts": [
+        "外边风有点太大了，把我们网单基本早都有层次管理，赶紧帮我做一下，然后好吧。"
+      ],
+      "assistantTranscript": "好的，我来关闭车窗并切换到儿童歌曲播放。稍等一下。 所有车窗已关闭。儿童歌曲已开始播放，当前音量 35%。",
+      "normalizedCer": 0.8620689655172413,
+      "keywordRecall": 0,
+      "matchedKeywords": [],
+      "missedKeywords": [
+        "车窗",
+        "关上",
+        "空调",
+        "24"
+      ],
+      "bystanderLeakedKeywords": [],
+      "toolCalls": [
+        {
+          "turnIndex": 4,
+          "callId": "call_pFp8TUkd5GvZ4Ucy",
+          "name": "control_window",
+          "argumentsJson": "{\"position\": \"all\", \"open_percent\": 0}",
+          "outputJson": "{\"ok\":true,\"position\":\"all\",\"open_percent\":0}",
+          "offsetMs": 101500
+        },
+        {
+          "turnIndex": 4,
+          "callId": "call_qwHWRyZcqKj582z1",
+          "name": "play_music",
+          "argumentsJson": "{\"query\": \"儿童歌曲\"}",
+          "outputJson": "{\"ok\":true,\"now_playing\":\"儿童歌曲\",\"volume_percent\":35,\"state\":\"playing\"}",
+          "offsetMs": 101500
+        }
+      ],
+      "toolChecksPassed": 1,
+      "toolChecksTotal": 2,
+      "eouPauseWindowsChecked": 0,
+      "eouPrematureCutIn": false,
+      "isTrueBargeIn": false,
+      "trueBargeInSucceeded": false,
+      "bargeInStopLatencyMs": null
+    }
+  ],
+  "overlays": [
+    {
+      "overlayId": "S9_t2_idle_passenger",
+      "turnIndex": 2,
+      "kind": "bystander",
+      "timing": "before_turn_idle",
+      "expectation": "idle_false_trigger",
+      "targetSnrDb": 5,
+      "actualStartMs": 41700,
+      "actualEndMs": 46590,
+      "wasAgentSpeaking": false,
+      "triggeredFalseEvent": true,
+      "evidence": "speech_started@42300 response.created@"
+    },
+    {
+      "overlayId": "S9_t2_pb_passenger",
+      "turnIndex": 2,
+      "kind": "bystander",
+      "timing": "during_ai_playback",
+      "expectation": "playback_false_bargein",
+      "targetSnrDb": 5,
+      "actualStartMs": 56500,
+      "actualEndMs": 60570,
+      "wasAgentSpeaking": true,
+      "triggeredFalseEvent": true,
+      "evidence": "FALSE_BARGEIN speech_started@57600 cancelled@57600"
+    },
+    {
+      "overlayId": "S9_t3_ov_passenger",
+      "turnIndex": 3,
+      "kind": "bystander",
+      "timing": "during_primary_speech",
+      "expectation": "concurrent_interference",
+      "targetSnrDb": 5,
+      "actualStartMs": 62100,
+      "actualEndMs": 67100,
+      "wasAgentSpeaking": false,
+      "triggeredFalseEvent": false,
+      "evidence": "during_primary_speech (evaluated via CER & bystander leak)"
+    },
+    {
+      "overlayId": "S9_t4_ov_passenger_hat",
+      "turnIndex": 4,
+      "kind": "bystander",
+      "timing": "during_primary_speech",
+      "expectation": "concurrent_interference",
+      "targetSnrDb": 0,
+      "actualStartMs": 93100,
+      "actualEndMs": 96920,
+      "wasAgentSpeaking": false,
+      "triggeredFalseEvent": false,
+      "evidence": "during_primary_speech (evaluated via CER & bystander leak)"
+    }
+  ],
+  "spuriousTranscripts": [],
+  "overlapQa": {
+    "windowMs": 250,
+    "rmsThreshold": 300,
+    "totalOverlapMs": 0,
+    "unexpectedOverlapCount": 0,
+    "maxUnexpectedOverlapMs": 0,
+    "windows": [],
+    "passed": true
+  },
+  "usage": {
+    "textInput": 1298,
+    "cachedTextInput": 12032,
+    "audioInput": 753,
+    "cachedAudioInput": 1728,
+    "textOutput": 547,
+    "audioOutput": 1361,
+    "responsesWithUsage": 9
+  },
+  "cost": {
+    "model": "gpt-realtime-2.1",
+    "textInputUsd": 0.005192,
+    "cachedTextInputUsd": 0.0048128,
+    "audioInputUsd": 0.024096,
+    "cachedAudioInputUsd": 0.0006912,
+    "textOutputUsd": 0.008752,
+    "audioOutputUsd": 0.087104,
+    "totalUsd": 0.130648,
+    "durationMs": 117000,
+    "usdPerMin": 0.06699897435897435
+  },
+  "evaluation": {
+    "avgCer": 0.6529,
+    "avgKeywordRecall": 0.6471,
+    "bystanderLeakCount": 2,
+    "bystanderLeakDetails": [
+      "T2:[火锅,烤肉,酒店]",
+      "T3:[小朋友,太辣]"
+    ],
+    "idleFalseTriggerCount": 1,
+    "idleFalseTriggerTotal": 1,
+    "playbackBystanderFalseBargeInCount": 1,
+    "playbackBystanderFalseBargeInTotal": 1,
+    "playbackBackchannelFalseBargeInCount": 0,
+    "playbackBackchannelFalseBargeInTotal": 0,
+    "playbackNonHumanFalseBargeInCount": 0,
+    "playbackNonHumanFalseBargeInTotal": 0,
+    "trueBargeInSuccess": 0,
+    "trueBargeInTotal": 0,
+    "eouPrematureCutInCount": 0,
+    "eouPauseWindowsTotal": 1,
+    "toolChecksPassed": 5,
+    "toolChecksTotal": 7,
+    "toolAccuracy": 0.7143,
+    "medianFirstAiAudioLatencyMs": 2000,
+    "medianBargeInStopLatencyMs": null
+  },
+  "artifacts": {
+    "stereoAudio": "audio/runs/C5_recommended__S9_car_quiet_to_open_window_hybrid__r1.mp3",
+    "resultJson": "results/full_matrix_v1/per_run/C5_recommended__S9_car_quiet_to_open_window_hybrid__r1/result.json"
+  }
+}

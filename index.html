@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Azure Voice Live PNS / Dynamic VAD / Semantic EOU Benchmark</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --surface: #111827;
+    --card: #1e293b;
+    --card-2: #0f172a;
+    --border: #334155;
+    --border-soft: #263244;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-bg: rgba(56, 189, 248, 0.14);
+    --good: #22c55e;
+    --good-bg: rgba(34, 197, 94, 0.15);
+    --warn: #f59e0b;
+    --warn-bg: rgba(245, 158, 11, 0.15);
+    --bad: #ef4444;
+    --bad-bg: rgba(239, 68, 68, 0.16);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  header {
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(135deg, #0f172a 0%, #111827 65%, #0c2340 100%);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  header h1 { margin: 0 0 4px 0; font-size: 20px; color: #f8fafc; letter-spacing: -0.01em; }
+  .subtitle { font-size: 13px; color: var(--muted); }
+  .header-links { display: flex; flex-wrap: wrap; gap: 8px; }
+  .link-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .link-btn:hover { border-color: var(--accent); color: #e0f2fe; text-decoration: none; }
+  .hero-strip {
+    padding: 14px 24px;
+    background: #0d1526;
+    border-bottom: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 10px;
+  }
+  .hero-kpi {
+    background: var(--card-2);
+    border: 1px solid var(--border-soft);
+    border-radius: 9px;
+    padding: 10px 13px;
+  }
+  .hero-kpi .label { font-size: 11px; color: var(--muted); }
+  .hero-kpi .val { font-size: 18px; font-weight: 700; color: #f8fafc; margin-top: 2px; }
+  .hero-kpi .sub { font-size: 11px; color: #86efac; margin-top: 2px; }
+  .tabs {
+    padding: 10px 24px 0 24px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .tab-btn {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid transparent;
+    border-bottom: none;
+    border-radius: 8px 8px 0 0;
+    padding: 9px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active {
+    background: var(--bg);
+    color: var(--accent);
+    border-color: var(--border);
+    position: relative;
+    top: 1px;
+  }
+  .toolbar {
+    padding: 12px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    background: #0d1424;
+  }
+  .toolbar label { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+  select, button {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+  button:hover, select:hover { border-color: #64748b; }
+  button.active { border-color: var(--accent); background: #0c4a6e; color: #e0f2fe; }
+  .preset-bar {
+    padding: 9px 24px;
+    background: #0a101e;
+    border-bottom: 1px solid var(--border-soft);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+  }
+  .preset-label { font-size: 12px; color: var(--muted); font-weight: 600; margin-right: 4px; }
+  .preset-pill {
+    font-size: 11.5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--card-2);
+    border: 1px solid var(--border);
+    color: #cbd5e1;
+  }
+  .preset-pill:hover { border-color: var(--accent); color: #fff; }
+  .channel-bar {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--card-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 8px;
+  }
+  .channel-bar span { font-size: 11.5px; color: var(--muted); }
+  .channel-bar button { padding: 4px 8px; font-size: 11.5px; }
+  main { padding: 20px 24px 48px 24px; max-width: 1560px; margin: 0 auto; }
+  .hidden { display: none !important; }
+  .scenario-header {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin-bottom: 16px;
+  }
+  .scenario-header h2 { margin: 0 0 5px 0; font-size: 17px; color: var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px; }
+  .fixture-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .card.recommended { border-color: var(--good); box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.25); }
+  .card.default { border-color: var(--warn); }
+  .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .cfg-title { font-weight: 700; font-size: 15px; color: #f8fafc; }
+  .badge {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 600;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .badge.pass { background: var(--good-bg); color: #86efac; border: 1px solid var(--good); }
+  .badge.partial { background: var(--warn-bg); color: #fcd34d; border: 1px solid var(--warn); }
+  .badge.fail_eval, .badge.infra_error { background: var(--bad-bg); color: #fca5a5; border: 1px solid var(--bad); }
+  .badge.info { background: var(--accent-bg); color: #7dd3fc; border: 1px solid var(--accent); }
+  audio { width: 100%; height: 36px; border-radius: 6px; }
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+  .kpi { background: var(--card-2); border: 1px solid var(--border-soft); border-radius: 6px; padding: 6px 8px; font-size: 12px; }
+  .kpi .k { color: var(--muted); font-size: 10.5px; }
+  .kpi .v { font-size: 13.5px; font-weight: 700; margin-top: 2px; }
+  .v.good { color: var(--good); }
+  .v.warn { color: var(--warn); }
+  .v.bad { color: var(--bad); }
+  .turns { display: flex; flex-direction: column; gap: 7px; max-height: 390px; overflow-y: auto; padding-right: 4px; }
+  .turn { background: var(--card-2); border: 1px solid var(--border-soft); border-radius: 6px; padding: 8px 10px; font-size: 12px; }
+  .turn-meta { color: var(--muted); font-size: 11px; display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+  .ref { color: #94a3b8; }
+  .asr { color: #f8fafc; font-weight: 500; }
+  .ai { color: #7dd3fc; margin-top: 3px; }
+  .leak { color: #f87171; font-weight: 700; }
+  .overlays { font-size: 11.5px; color: var(--muted); border-top: 1px dashed var(--border); padding-top: 7px; display: flex; flex-direction: column; gap: 3px; }
+  .ov-bad { color: #fca5a5; font-weight: 600; }
+  .ov-ok { color: #86efac; }
+  .card-foot { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; color: var(--muted); border-top: 1px solid var(--border-soft); padding-top: 7px; }
+  .table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 18px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 9px 11px; border-bottom: 1px solid var(--border-soft); text-align: left; white-space: nowrap; }
+  th { background: #0f172a; color: #cbd5e1; font-weight: 600; position: sticky; top: 0; }
+  td.num, th.num { text-align: right; }
+  tr.highlight-c5 { background: rgba(34, 197, 94, 0.08); }
+  tr.highlight-c0 { background: rgba(245, 158, 11, 0.06); }
+  .section-title { margin: 6px 0 10px 0; font-size: 16px; color: #f8fafc; }
+  .section-note { font-size: 12.5px; color: var(--muted); margin: 0 0 12px 0; }
+  pre.json-box {
+    background: #0a101e;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 12px;
+    overflow-x: auto;
+    color: #bae6fd;
+    margin: 0;
+  }
+  .status-banner {
+    padding: 12px 16px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  @media (max-width: 680px) {
+    .grid { grid-template-columns: 1fr; }
+    .kpi-row { grid-template-columns: repeat(2, 1fr); }
+    .channel-bar { margin-left: 0; width: 100%; justify-content: space-between; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Azure Voice Live 降噪 (PNS/DNS) · 动态 VAD · 语义 EOU 基准测试试听台</h1>
+    <div id="headerMeta" class="subtitle">正在加载实测数据...</div>
+  </div>
+  <div class="header-links">
+    <a id="lnkRepo" class="link-btn" href="https://github.com/shawnq-msft/test-voicelive-pns" target="_blank" rel="noopener">GitHub Repo</a>
+    <a id="lnkReport" class="link-btn" href="https://github.com/shawnq-msft/test-voicelive-pns/blob/main/docs/pns_benchmark_report.md" target="_blank" rel="noopener">完整评测报告 (MD)</a>
+    <a id="lnkCsv" class="link-btn" href="./results/full_matrix_v1/results.csv" target="_blank" rel="noopener">results.csv</a>
+    <a id="lnkSummary" class="link-btn" href="./results/full_matrix_v1/summary.json" target="_blank" rel="noopener">summary.json</a>
+  </div>
+</header>
+
+<section id="heroStrip" class="hero-strip"></section>
+
+<nav class="tabs" role="tablist">
+  <button id="tabBtnRuns" class="tab-btn active" data-tab="runs">🎧 1. 双声道实战试听</button>
+  <button class="tab-btn" data-tab="scorecards">📊 2. 量化总榜与 6 组消融对照</button>
+  <button id="tabBtnFixtures" class="tab-btn" data-tab="fixtures">🔊 3. 校准输入音频与噪音底噪样例 (51 WAVs)</button>
+</nav>
+
+<!-- TAB 1: RUNS -->
+<section id="tab-runs">
+  <div class="preset-bar">
+    <span class="preset-label">快速直达典型对比:</span>
+    <button class="preset-pill" data-preset="S0_clean_baseline|head2head|1">🔇 S0 无噪音纯净基线 (∞ dB)</button>
+    <button class="preset-pill" data-preset="S2_exhibition_human_5db|head2head|1">🔥 S2 展会 +5dB (C0 死锁 vs C5 正常)</button>
+    <button class="preset-pill" data-preset="S10_duplex_bargein_backchannel_eou|head2head|1">🎙️ S10 附和过滤 + 1.5s EOU + 真打断</button>
+    <button class="preset-pill" data-preset="S8_car_window_wind_only|head2head|1">🚗 S8 静音启动→车窗渐开风振</button>
+    <button class="preset-pill" data-preset="S5_nonhuman_rain_road_minus3db|head2head|1">🌧️ S5 -3dB 极限风雨路噪</button>
+    <button class="preset-pill" data-preset="S6_nonhuman_transients_kb_horn_door|head2head|1">💥 S6 键盘/鸣笛/关门瞬态</button>
+    <button class="preset-pill" data-preset="S9_car_window_wind_plus_passenger|all|1">👥 S9 风振+后排乘客 (6组全展)</button>
+  </div>
+
+  <div class="toolbar">
+    <label>场景大类
+      <select id="catSelect">
+        <option value="all">全部场景</option>
+        <option value="0_clean_baseline">0. 无噪音纯净基线 (S0)</option>
+        <option value="A_exhibition_human_snr">A类: 展会多 SNR 人声干扰 (S1–S4)</option>
+        <option value="B_nonhuman_noise">B类: 纯非人声噪音专项 (S5–S7)</option>
+        <option value="C_car_window_ramp">C类: 静音启动→车窗渐开爬坡 (S8–S9)</option>
+        <option value="D_duplex_vad_eou">D类: 全双工 VAD/EOU 极限压测 (S10)</option>
+      </select>
+    </label>
+    <label>场景
+      <select id="scenarioSelect"></select>
+    </label>
+    <label>轮次
+      <select id="repeatSelect"></select>
+    </label>
+    <button id="btnHeadToHead" class="active">重点对比: C0_default vs C5_recommended</button>
+    <button id="btnAllConfigs">展开全部 6 组消融配置</button>
+
+    <div class="channel-bar" title="双声道独立编码 (-joint_stereo 0)：左声道=AI播报，右声道=含噪麦克风输入">
+      <span>声道监听:</span>
+      <button class="ch-btn active" data-ch="stereo">双声道 L+R</button>
+      <button class="ch-btn" data-ch="left">仅左声道 (AI)</button>
+      <button class="ch-btn" data-ch="right">仅右声道 (含噪输入)</button>
+    </div>
+  </div>
+
+  <main id="runsApp">
+    <div class="status-banner">正在加载评测数据...</div>
+  </main>
+</section>
+
+<!-- TAB 2: SCORECARDS -->
+<section id="tab-scorecards" class="hidden">
+  <main id="scorecardsApp"></main>
+</section>
+
+<!-- TAB 3: FIXTURES -->
+<section id="tab-fixtures" class="hidden">
+  <div class="toolbar">
+    <label>样例类型
+      <select id="fixtureKindSelect">
+        <option value="all">全部 51 个校准 24kHz PCM16 样例</option>
+        <option value="ambient_bed">环境噪音底噪 (展会多人声 / 开窗风振 / 风雨路噪 / BGM)</option>
+        <option value="nonhuman_transient">纯非人声瞬态冲击 (键盘 / 汽车鸣笛 / 关门声)</option>
+        <option value="bystander">旁人干扰语音 (插话 / 近场后排乘客)</option>
+        <option value="backchannel">主说话人轻量附和 ("嗯，好的，你继续说")</option>
+        <option value="primary_turn">主说话人测试指令 (含静音注册轮与 1.4–1.5s 停顿轮)</option>
+      </select>
+    </label>
+    <span class="subtitle">所有输入样例均为 24 kHz 单声道 PCM16 无损 WAV，实际运行中由 <code>src/audio-mixer.ts</code> 按目标 SNR 实时混音。</span>
+  </div>
+  <main id="fixturesApp"></main>
+</section>
+
+<script>
+let DATA = null;
+let activeTab = "runs";
+let viewMode = "head2head";
+let channelMode = "stereo"; // "stereo" | "left" | "right"
+
+// Web Audio API stereo channel isolation router
+let audioCtx = null;
+let webAudioFailed = false;
+const audioNodeMap = new WeakMap();
+
+function ensureAudioGraph(el) {
+  if (webAudioFailed || window.location.protocol === "file:") return null;
+  if (audioNodeMap.has(el)) return audioNodeMap.get(el);
+  try {
+    const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextCtor) { webAudioFailed = true; return null; }
+    if (!audioCtx) audioCtx = new AudioContextCtor();
+    const src = audioCtx.createMediaElementSource(el);
+    const splitter = audioCtx.createChannelSplitter(2);
+    const merger = audioCtx.createChannelMerger(2);
+    const gLL = audioCtx.createGain();
+    const gLR = audioCtx.createGain();
+    const gRL = audioCtx.createGain();
+    const gRR = audioCtx.createGain();
+    src.connect(splitter);
+    splitter.connect(gLL, 0);
+    splitter.connect(gLR, 0);
+    splitter.connect(gRL, 1);
+    splitter.connect(gRR, 1);
+    gLL.connect(merger, 0, 0);
+    gRL.connect(merger, 0, 0);
+    gLR.connect(merger, 0, 1);
+    gRR.connect(merger, 0, 1);
+    merger.connect(audioCtx.destination);
+    const entry = { gLL, gLR, gRL, gRR };
+    audioNodeMap.set(el, entry);
+    applyChannelGains(entry);
+    return entry;
+  } catch (err) {
+    console.warn("Web Audio channel isolation unavailable, falling back to native stereo:", err);
+    webAudioFailed = true;
+    return null;
+  }
+}
+
+function applyChannelGains(entry) {
+  if (!entry) return;
+  if (channelMode === "stereo") {
+    entry.gLL.gain.value = 1; entry.gLR.gain.value = 0;
+    entry.gRL.gain.value = 0; entry.gRR.gain.value = 1;
+  } else if (channelMode === "left") {
+    entry.gLL.gain.value = 1; entry.gLR.gain.value = 1;
+    entry.gRL.gain.value = 0; entry.gRR.gain.value = 0;
+  } else {
+    entry.gLL.gain.value = 0; entry.gLR.gain.value = 0;
+    entry.gRL.gain.value = 1; entry.gRR.gain.value = 1;
+  }
+}
+
+function wireAudioElements(container, enableStereoSolo) {
+  const els = container.querySelectorAll("audio");
+  for (const el of els) {
+    el.addEventListener("play", () => {
+      document.querySelectorAll("audio").forEach(other => {
+        if (other !== el && !other.paused) other.pause();
+      });
+      if (enableStereoSolo) {
+        const entry = ensureAudioGraph(el);
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        applyChannelGains(entry);
+      }
+    });
+  }
+}
+
+function esc(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+function pct(v) { return (v * 100).toFixed(1) + "%"; }
+function pctOrDash(v) { return v === null || v === undefined ? "—" : pct(v); }
+function msFmt(v) { return v === null || v === undefined ? "—" : Math.round(v) + " ms"; }
+function snrFmt(v) { return v === null || v === undefined ? "—" : (v >= 90 ? "∞ dB (无底噪)" : v + " dB"); }
+function ratio(n, d) { return d === 0 ? "—" : n + "/" + d + " (" + pct(n / d) + ")"; }
+function clsCer(v) { return v <= 0.15 ? "good" : v <= 0.35 ? "warn" : "bad"; }
+function clsZeroBad(v) { return v === 0 ? "good" : "bad"; }
+function resolveScenarioId(query) {
+  if (!query || !DATA || !DATA.scenarios) return null;
+  const exact = DATA.scenarios.find(s => s.id === query);
+  if (exact) return exact.id;
+  const prefix = DATA.scenarios.find(s => s.id.startsWith(query + "_"));
+  return prefix ? prefix.id : null;
+}
+
+function renderHero() {
+  const m = DATA.meta;
+  const c0 = DATA.scorecards.stabilityC0;
+  const c5 = DATA.scorecards.stabilityC5;
+  const stabCount = DATA.scorecards.stabilityScenarioIds.length;
+  document.getElementById("headerMeta").textContent =
+    `Run: ${DATA.runId} · ${m.totalRuns} 场实测对话 (${DATA.scenarios.length} 场景, 0 Infra Errors) · ${m.totalDurationMin.toFixed(1)} min · $${m.totalUsd.toFixed(4)} · ${m.model} (${m.region}, ${m.apiVersion}) · 左声道=AI播报 / 右声道=含噪输入`;
+  document.getElementById("tabBtnRuns").textContent = `🎧 1. 双声道实战试听 (${m.totalRuns} Runs)`;
+  document.getElementById("tabBtnFixtures").textContent = `🔊 3. 校准输入音频与噪音底噪样例 (${DATA.fixtures.length} WAVs)`;
+  const allOpt = document.querySelector('#catSelect option[value="all"]');
+  if (allOpt) allOpt.textContent = `全部 ${DATA.scenarios.length} 场景`;
+  document.getElementById("lnkRepo").href = DATA.repoUrl;
+  document.getElementById("lnkReport").href = DATA.reportUrl;
+  document.getElementById("lnkCsv").href = DATA.csvUrl;
+  document.getElementById("lnkSummary").href = DATA.summaryJsonUrl;
+
+  const s10C5Runs = DATA.results.filter(r => r.scenarioId.startsWith("S10_") && r.configId === "C5_recommended");
+  const s10C0Runs = DATA.results.filter(r => r.scenarioId.startsWith("S10_") && r.configId === "C0_default");
+  const s10C5Cut = s10C5Runs.reduce((a, r) => a + r.evaluation.eouPrematureCutInCount, 0);
+  const s10C5Win = s10C5Runs.reduce((a, r) => a + r.evaluation.eouPauseWindowsTotal, 0);
+  const s10C0Cut = s10C0Runs.reduce((a, r) => a + r.evaluation.eouPrematureCutInCount, 0);
+  const s10C0Win = s10C0Runs.reduce((a, r) => a + r.evaluation.eouPauseWindowsTotal, 0);
+
+  const toolDelta = ((c5.toolAccuracy - c0.toolAccuracy) * 100).toFixed(1);
+  const kpis = [
+    {
+      label: `零响应死锁 (${stabCount} 场景×3轮, n=${c5.runsCount})`,
+      val: `C5: ${c5.deadlockCount}/${c5.runsCount} vs C0: ${c0.deadlockCount}/${c0.runsCount}`,
+      sub: "C0 在展会 +5dB (S2) 下 3/3 彻底死锁",
+    },
+    {
+      label: `业务 Tool 准确率 (r1–r3, n=${c5.runsCount})`,
+      val: `${pct(c5.toolAccuracy)} vs ${pct(c0.toolAccuracy)}`,
+      sub: `${Number(toolDelta) >= 0 ? "+" : ""}${toolDelta} pp (${c5.toolChecksPassed}/${c5.toolChecksTotal} vs ${c0.toolChecksPassed}/${c0.toolChecksTotal})`,
+    },
+    {
+      label: "播报期主说话人附和误打断 (S10)",
+      val: `C5: ${c5.playbackBackchannelFalseBargeInCount}/${c5.playbackBackchannelFalseBargeInTotal} vs C0: ${c0.playbackBackchannelFalseBargeInCount}/${c0.playbackBackchannelFalseBargeInTotal}`,
+      sub: "turn_taking_classifier 将附和误打断降至 0%",
+    },
+    {
+      label: "真实新指令打断召回 (S10)",
+      val: `C5: ${c5.trueBargeInSuccess}/${c5.trueBargeInTotal} vs C0: ${c0.trueBargeInSuccess}/${c0.trueBargeInTotal}`,
+      sub: `C5 中位止音延迟 ${msFmt(c5.medianBargeInStopLatencyMs)}`,
+    },
+    {
+      label: `语义 EOU 句中停顿抢话 (S10 / 全${stabCount}场景)`,
+      val: `${s10C5Cut}/${s10C5Win} (总 ${c5.eouPrematureCutInCount}/${c5.eouPauseWindowsTotal}) vs ${s10C0Cut}/${s10C0Win} (总 ${c0.eouPrematureCutInCount}/${c0.eouPauseWindowsTotal})`,
+      sub: "microsoft-decision-1 显著抑制 1.5s 停顿抢话",
+    },
+  ];
+  document.getElementById("heroStrip").innerHTML = kpis
+    .map(k => `<div class="hero-kpi"><div class="label">${esc(k.label)}</div><div class="val">${esc(k.val)}</div><div class="sub">${esc(k.sub)}</div></div>`)
+    .join("");
+}
+
+function populateRepeats() {
+  const repSelect = document.getElementById("repeatSelect");
+  const reps = Array.from(new Set(DATA.results.map(r => r.repeatIndex))).sort((a, b) => a - b);
+  const opts = reps.map(n => `<option value="${n}">仅 r${n}</option>`);
+  if (reps.length > 1) opts.push(`<option value="all">全部轮次 (r1–r${reps[reps.length - 1]})</option>`);
+  repSelect.innerHTML = opts.join("");
+  repSelect.value = reps.length ? String(reps[0]) : "all";
+}
+
+function populateScenarios(preserveId) {
+  const cat = document.getElementById("catSelect").value;
+  const scSelect = document.getElementById("scenarioSelect");
+  const filtered = DATA.scenarios.filter(s => cat === "all" || s.category === cat);
+  scSelect.innerHTML = filtered.map(s => `<option value="${esc(s.id)}">${esc(s.id)} — ${esc(s.title)}</option>`).join("");
+  const resolved = resolveScenarioId(preserveId);
+  if (resolved && filtered.some(s => s.id === resolved)) {
+    scSelect.value = resolved;
+  }
+}
+
+function renderRuns() {
+  const scSelect = document.getElementById("scenarioSelect");
+  const repSelect = document.getElementById("repeatSelect");
+  const sid = scSelect.value;
+  const sc = DATA.scenarios.find(s => s.id === sid);
+  const app = document.getElementById("runsApp");
+  if (!sc) { app.innerHTML = `<div class="status-banner">暂无匹配场景数据。</div>`; return; }
+
+  let runs = DATA.results.filter(r => r.scenarioId === sid);
+  if (viewMode === "head2head") {
+    runs = runs.filter(r => r.configId === "C0_default" || r.configId === "C5_recommended");
+  }
+  const repVal = repSelect.value;
+  if (repVal && repVal !== "all") {
+    runs = runs.filter(r => r.repeatIndex === Number(repVal));
+  }
+
+  let html = `<div class="scenario-header">
+    <h2>${esc(sc.id)} — ${esc(sc.title)}</h2>
+    <div class="subtitle">${esc(sc.description)}</div>
+    <div class="subtitle" style="margin-top:4px">静音冷启动注册: <b>${sc.quietStartEnrollment ? "是 (Turn 1 纯净声纹注册)" : "否 (直接按场景初始底噪启动)"}</b> · 初始底噪 SNR: <b>${sc.headlineSnrLabel ? esc(sc.headlineSnrLabel) : snrFmt(sc.initialAmbientSnrDb)}</b></div>
+  </div>`;
+
+  if (!runs.length) {
+    html += `<div class="status-banner">当前筛选条件下无运行记录（该场景仅执行了 <code>r1</code> 消融或未在当前轮次复测，请切换轮次至“仅 r1”或“全部轮次”）。</div>`;
+    app.innerHTML = html;
+    return;
+  }
+
+  html += `<div class="grid">`;
+  for (const r of runs) {
+    const cfg = DATA.configs.find(c => c.id === r.configId) || { label: r.configId };
+    const ev = r.evaluation;
+    const pbCnt = ev.playbackBystanderFalseBargeInCount + ev.playbackBackchannelFalseBargeInCount + ev.playbackNonHumanFalseBargeInCount;
+    const pbTot = ev.playbackBystanderFalseBargeInTotal + ev.playbackBackchannelFalseBargeInTotal + ev.playbackNonHumanFalseBargeInTotal;
+    const cardCls = r.configId === "C5_recommended" ? "card recommended" : (r.configId === "C0_default" ? "card default" : "card");
+
+    html += `<div class="${cardCls}">`;
+    html += `<div class="card-head">
+      <div>
+        <div class="cfg-title">${esc(r.configId)} <span style="color:var(--muted);font-weight:500">(r${r.repeatIndex})</span></div>
+        <div class="subtitle">${esc(cfg.label)}</div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        ${r.deadlocked ? `<span class="badge fail_eval">VAD 死锁 ($0)</span>` : ""}
+        <span class="badge ${esc(r.status)}">${esc(r.status)}</span>
+      </div>
+    </div>`;
+
+    html += `<audio controls preload="none" crossorigin="anonymous" src="${esc(r.audioUrl)}"></audio>`;
+
+    html += `<div class="kpi-row">
+      <div class="kpi"><div class="k">平均 CER</div><div class="v ${clsCer(ev.avgCer)}">${pct(ev.avgCer)}</div></div>
+      <div class="kpi"><div class="k">关键词召回</div><div class="v ${ev.avgKeywordRecall >= 0.85 ? "good" : "warn"}">${pct(ev.avgKeywordRecall)}</div></div>
+      <div class="kpi"><div class="k">旁人泄漏</div><div class="v ${clsZeroBad(ev.bystanderLeakCount)}">${ev.bystanderLeakCount}</div></div>
+      <div class="kpi"><div class="k">Tool 准确</div><div class="v ${ev.toolAccuracy >= 1 ? "good" : "bad"}">${ev.toolChecksPassed}/${ev.toolChecksTotal}</div></div>
+      <div class="kpi"><div class="k">空闲误触发</div><div class="v ${clsZeroBad(ev.idleFalseTriggerCount)}">${ev.idleFalseTriggerCount}/${ev.idleFalseTriggerTotal}</div></div>
+      <div class="kpi"><div class="k">播报误打断</div><div class="v ${clsZeroBad(pbCnt)}">${pbCnt}/${pbTot}</div></div>
+      <div class="kpi"><div class="k">EOU 抢话</div><div class="v ${clsZeroBad(ev.eouPrematureCutInCount)}">${ev.eouPrematureCutInCount}/${ev.eouPauseWindowsTotal}</div></div>
+      <div class="kpi"><div class="k">单价 $/min</div><div class="v">$${r.cost.usdPerMin.toFixed(4)}</div></div>
+    </div>`;
+
+    html += `<div class="turns">`;
+    for (const t of r.turns) {
+      const snrRange = (t.ambientSnrAtStartDb >= 90 && t.ambientSnrAtEndDb >= 90)
+        ? "∞ dB (Clean)"
+        : `${snrFmt(t.ambientSnrAtStartDb)}→${snrFmt(t.ambientSnrAtEndDb)}`;
+      html += `<div class="turn">
+        <div class="turn-meta">
+          <span><b>Turn ${t.turnIndex}</b></span>
+          <span>底噪SNR: ${snrRange}</span>
+          ${t.measuredEffectiveSnrDb !== null ? `<span>有效SNR: ${t.measuredEffectiveSnrDb} dB</span>` : ""}
+          <span>CER: ${pct(t.normalizedCer)}</span>
+          ${t.firstAiAudioLatencyMs !== null ? `<span>首音: ${t.firstAiAudioLatencyMs}ms</span>` : ""}
+          ${t.eouPrematureCutIn ? `<span class="leak">⚠ EOU过早抢话</span>` : ""}
+          ${t.isTrueBargeIn ? `<span>真打断: ${t.trueBargeInSucceeded ? "✅ " + t.bargeInStopLatencyMs + "ms" : "❌ 失败"}</span>` : ""}
+        </div>
+        <div class="ref"><b>参考:</b> ${esc(t.referenceText)}</div>
+        <div class="asr"><b>ASR:</b> ${t.userTranscript ? esc(t.userTranscript) : "<em>(空 / 未识别)</em>"}</div>
+        ${t.bystanderLeakedKeywords.length ? `<div class="leak">⚠ 旁人泄漏词: ${esc(t.bystanderLeakedKeywords.join(", "))}</div>` : ""}
+        ${t.toolCalls.length ? `<div class="ref"><b>Tools:</b> ${esc(t.toolCalls.join(" | "))}</div>` : ""}
+        <div class="ai"><b>AI:</b> ${t.assistantTranscript ? esc(t.assistantTranscript) : "<em>(无语音回复)</em>"}</div>
+      </div>`;
+    }
+    html += `</div>`;
+
+    if (r.overlays && r.overlays.length) {
+      html += `<div class="overlays"><b>干扰事件审计 (Overlays):</b>`;
+      for (const ov of r.overlays) {
+        const bad = Boolean(ov.triggeredFalseEvent);
+        const snrText = ov.targetSnrDb !== null && ov.targetSnrDb !== undefined ? `${ov.targetSnrDb} dB, ` : "";
+        const startSec = Number.isFinite(ov.actualStartMs) ? `${(ov.actualStartMs / 1000).toFixed(1)}s` : "—";
+        const evNote = ov.evidence ? ` · ${esc(ov.evidence)}` : "";
+        html += `<div class="${bad ? "ov-bad" : "ov-ok"}">${bad ? "❌ 误触发/误打断" : "✅ 稳定忽略"} · [${esc(ov.timing)} / ${esc(ov.kind)}] ${esc(ov.overlayId)} (${snrText}${startSec})${evNote}</div>`;
+      }
+      html += `</div>`;
+    }
+
+    html += `<div class="card-foot">
+      <span>时长 ${(r.durationMs / 1000).toFixed(1)}s · 费用 $${r.cost.totalUsd.toFixed(4)} · 重叠QA: ${r.overlapQa.passed ? "✅ PASS" : "⚠ " + r.overlapQa.unexpectedOverlapCount + "段"}</span>
+      <span><a href="${esc(r.audioUrl)}" download>下载 MP3</a> · <a href="${esc(r.resultJsonUrl)}" target="_blank" rel="noopener">result.json</a></span>
+    </div>`;
+
+    html += `</div>`;
+  }
+  html += `</div>`;
+  app.innerHTML = html;
+  wireAudioElements(app, true);
+}
+
+function renderHeadToHeadTableHtml(c0, c5) {
+  const c0PbC = c0.playbackBystanderFalseBargeInCount + c0.playbackBackchannelFalseBargeInCount + c0.playbackNonHumanFalseBargeInCount;
+  const c0PbT = c0.playbackBystanderFalseBargeInTotal + c0.playbackBackchannelFalseBargeInTotal + c0.playbackNonHumanFalseBargeInTotal;
+  const c5PbC = c5.playbackBystanderFalseBargeInCount + c5.playbackBackchannelFalseBargeInCount + c5.playbackNonHumanFalseBargeInCount;
+  const c5PbT = c5.playbackBystanderFalseBargeInTotal + c5.playbackBackchannelFalseBargeInTotal + c5.playbackNonHumanFalseBargeInTotal;
+  const rows = [
+    ["零响应死锁场次 (0-response / $0)", `${c0.deadlockCount}/${c0.runsCount}`, `${c5.deadlockCount}/${c5.runsCount}`, `${c5.deadlockCount - c0.deadlockCount}`],
+    ["业务 Tool 调用与槽位准确率", ratio(c0.toolChecksPassed, c0.toolChecksTotal), ratio(c5.toolChecksPassed, c5.toolChecksTotal), `${((c5.toolAccuracy - c0.toolAccuracy) * 100 >= 0 ? "+" : "")}${((c5.toolAccuracy - c0.toolAccuracy) * 100).toFixed(1)} pp`],
+    ["核心槽位/关键词召回率", pct(c0.avgKeywordRecall), pct(c5.avgKeywordRecall), `${((c5.avgKeywordRecall - c0.avgKeywordRecall) * 100 >= 0 ? "+" : "")}${((c5.avgKeywordRecall - c0.avgKeywordRecall) * 100).toFixed(1)} pp`],
+    ["封顶平均 CER (min(CER,100%))", pct(c0.cappedAvgCer), pct(c5.cappedAvgCer), `${((c5.cappedAvgCer - c0.cappedAvgCer) * 100).toFixed(1)} pp`],
+    ["中位 CER / 原始平均 CER", `${pctOrDash(c0.medianCer)} / ${pct(c0.avgCer)}`, `${pctOrDash(c5.medianCer)} / ${pct(c5.avgCer)}`, "越低越好"],
+    ["空闲期误触发 (旁人/瞬态)", ratio(c0.idleFalseTriggerCount, c0.idleFalseTriggerTotal), ratio(c5.idleFalseTriggerCount, c5.idleFalseTriggerTotal), "越低越好"],
+    ["AI 播报期总误打断", ratio(c0PbC, c0PbT), ratio(c5PbC, c5PbT), "越低越好"],
+    ["↳ 主说话人附和(\"嗯好的\")误打断", ratio(c0.playbackBackchannelFalseBargeInCount, c0.playbackBackchannelFalseBargeInTotal), ratio(c5.playbackBackchannelFalseBargeInCount, c5.playbackBackchannelFalseBargeInTotal), "turn_taking_classifier"],
+    ["↳ 纯非人声瞬态噪音误打断", ratio(c0.playbackNonHumanFalseBargeInCount, c0.playbackNonHumanFalseBargeInTotal), ratio(c5.playbackNonHumanFalseBargeInCount, c5.playbackNonHumanFalseBargeInTotal), "mas_dns"],
+    ["真实新指令打断召回", ratio(c0.trueBargeInSuccess, c0.trueBargeInTotal), ratio(c5.trueBargeInSuccess, c5.trueBargeInTotal), "越高越好"],
+    ["EOU 句中停顿(1.4–1.5s)过早抢话", ratio(c0.eouPrematureCutInCount, c0.eouPauseWindowsTotal), ratio(c5.eouPrematureCutInCount, c5.eouPauseWindowsTotal), "microsoft-decision-1"],
+    ["首包音频延迟 / 真打断止音延迟中位数", `${msFmt(c0.medianFirstAiAudioLatencyMs)} / ${msFmt(c0.medianBargeInStopLatencyMs)}`, `${msFmt(c5.medianFirstAiAudioLatencyMs)} / ${msFmt(c5.medianBargeInStopLatencyMs)}`, "—"],
+    ["有效对话单价 / 含死锁加权 (USD/min)", `$${c0.activeWeightedUsdPerMin.toFixed(4)} / $${c0.weightedUsdPerMin.toFixed(4)}`, `$${c5.activeWeightedUsdPerMin.toFixed(4)} / $${c5.weightedUsdPerMin.toFixed(4)}`, "剔除 $0 死锁对比"],
+  ];
+  return `<div class="table-wrap"><table>
+    <thead><tr><th>核心指标</th><th class="num">C0_default (n=${c0.runsCount})</th><th class="num">C5_recommended (n=${c5.runsCount})</th><th>差异 / 说明</th></tr></thead>
+    <tbody>${rows.map(r => `<tr><td><b>${esc(r[0])}</b></td><td class="num">${esc(r[1])}</td><td class="num" style="color:#86efac;font-weight:700">${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join("")}</tbody>
+  </table></div>`;
+}
+
+function renderScorecards() {
+  const app = document.getElementById("scorecardsApp");
+  const r1 = DATA.scorecards.balancedR1;
+  const c0R1 = r1.find(c => c.configId === "C0_default");
+  const c5R1 = r1.find(c => c.configId === "C5_recommended");
+  const c0S = DATA.scorecards.stabilityC0;
+  const c5S = DATA.scorecards.stabilityC5;
+  const stabScCount = DATA.scorecards.stabilityScenarioIds.length;
+  const r1ScCount = c5R1 ? c5R1.runsCount : DATA.scenarios.length;
+  const r1Total = r1.reduce((acc, c) => acc + c.runsCount, 0);
+
+  let html = `<h2 class="section-title">1. 核心 ${stabScCount} 场景 3 轮稳定性复测（r1–r3, n=${c5S.runsCount} 每组, 共 ${c0S.runsCount + c5S.runsCount} 场）</h2>
+    <p class="section-note">覆盖场景：${DATA.scorecards.stabilityScenarioIds.map(s => `<code>${esc(s)}</code>`).join("、")}。连续 3 轮验证非随机波动。</p>
+    ${renderHeadToHeadTableHtml(c0S, c5S)}`;
+
+  html += `<h2 class="section-title">2. 全 ${r1ScCount} 场景平衡单轮对决（r1, n=${r1ScCount} 每组, 1:1 严格对齐）</h2>
+    ${renderHeadToHeadTableHtml(c0R1, c5R1)}`;
+
+  html += `<h2 class="section-title">3. 六组消融配置全景对照（平衡 r1, ${r1.length} × ${r1ScCount} = ${r1Total} 场）</h2>
+    <div class="table-wrap"><table>
+      <thead><tr>
+        <th>Config</th><th>配置说明</th><th class="num">Pass/Part/Fail (死锁)</th>
+        <th class="num">封顶 CER (中位)</th><th class="num">关键词召回</th><th class="num">Tool 准确</th>
+        <th class="num">空闲误触</th><th class="num">播报误打断 (旁/附/非人)</th>
+        <th class="num">真打断</th><th class="num">EOU 抢话</th><th class="num">有效 $/min</th>
+      </tr></thead>
+      <tbody>${r1.map(c => {
+        const cls = c.configId === "C5_recommended" ? "highlight-c5" : (c.configId === "C0_default" ? "highlight-c0" : "");
+        const pb = `${c.playbackBystanderFalseBargeInCount}/${c.playbackBystanderFalseBargeInTotal} · ${c.playbackBackchannelFalseBargeInCount}/${c.playbackBackchannelFalseBargeInTotal} · ${c.playbackNonHumanFalseBargeInCount}/${c.playbackNonHumanFalseBargeInTotal}`;
+        return `<tr class="${cls}">
+          <td><code>${esc(c.configId)}</code></td>
+          <td>${esc(c.label)}</td>
+          <td class="num">${c.passCount}/${c.partialCount}/${c.failCount} (${c.deadlockCount}锁)</td>
+          <td class="num">${pct(c.cappedAvgCer)} (${pctOrDash(c.medianCer)})</td>
+          <td class="num">${pct(c.avgKeywordRecall)}</td>
+          <td class="num"><b>${ratio(c.toolChecksPassed, c.toolChecksTotal)}</b></td>
+          <td class="num">${ratio(c.idleFalseTriggerCount, c.idleFalseTriggerTotal)}</td>
+          <td class="num">${pb}</td>
+          <td class="num">${ratio(c.trueBargeInSuccess, c.trueBargeInTotal)}</td>
+          <td class="num">${ratio(c.eouPrematureCutInCount, c.eouPauseWindowsTotal)}</td>
+          <td class="num">$${c.activeWeightedUsdPerMin.toFixed(4)}</td>
+        </tr>`;
+      }).join("")}</tbody>
+    </table></div>`;
+
+  const c5Cfg = DATA.configs.find(c => c.id === "C5_recommended");
+  const c0Cfg = DATA.configs.find(c => c.id === "C0_default");
+  html += `<h2 class="section-title">4. 推荐配置 (C5_recommended) vs 默认对照组 (C0_default) JSON 快照</h2>
+    <div class="grid">
+      <div class="card recommended">
+        <div class="cfg-title">C5_recommended — 推荐配置</div>
+        <pre class="json-box">${esc(JSON.stringify(c5Cfg?.sessionConfig ?? {}, null, 2))}</pre>
+      </div>
+      <div class="card default">
+        <div class="cfg-title">C0_default — 默认 server_vad 无降噪</div>
+        <pre class="json-box">${esc(JSON.stringify(c0Cfg?.sessionConfig ?? {}, null, 2))}</pre>
+      </div>
+    </div>`;
+
+  app.innerHTML = html;
+}
+
+function renderFixtures() {
+  const kind = document.getElementById("fixtureKindSelect").value;
+  const app = document.getElementById("fixturesApp");
+  const items = DATA.fixtures.filter(f => kind === "all" || f.kind === kind);
+  const kindLabels = {
+    ambient_bed: "环境底噪",
+    nonhuman_transient: "非人声瞬态",
+    bystander: "旁人语音",
+    backchannel: "主说话人附和",
+    primary_turn: "主说话人指令",
+  };
+  let html = `<div class="fixture-grid">`;
+  for (const f of items) {
+    html += `<div class="card">
+      <div class="card-head">
+        <div>
+          <div class="cfg-title" style="font-size:13.5px"><code>${esc(f.id)}</code></div>
+          <div class="subtitle">${(f.durationMs / 1000).toFixed(2)}s · activeRMS ${f.activeRms} · peak ${f.peakAbs}${f.voice ? " · " + esc(f.voice) : ""}</div>
+        </div>
+        <span class="badge info">${esc(kindLabels[f.kind] || f.kind)}</span>
+      </div>
+      <audio controls preload="none" src="${esc(f.audioUrl)}"></audio>
+      ${f.text ? `<div class="turn"><div class="asr">${esc(f.text)}</div></div>` : ""}
+      ${f.sourceAssets ? `<div class="subtitle">合成源: <code>${esc(f.sourceAssets.join(", "))}</code></div>` : ""}
+    </div>`;
+  }
+  html += `</div>`;
+  app.innerHTML = html;
+  wireAudioElements(app, false);
+}
+
+function switchTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  document.getElementById("tab-runs").classList.toggle("hidden", tab !== "runs");
+  document.getElementById("tab-scorecards").classList.toggle("hidden", tab !== "scorecards");
+  document.getElementById("tab-fixtures").classList.toggle("hidden", tab !== "fixtures");
+}
+
+function applyHashParams() {
+  const h = window.location.hash.replace(/^#/, "");
+  if (!h) return;
+  const params = new URLSearchParams(h);
+  const tab = params.get("tab");
+  if (tab && ["runs", "scorecards", "fixtures"].includes(tab)) switchTab(tab);
+  const sc = resolveScenarioId(params.get("scenario"));
+  if (sc) {
+    document.getElementById("catSelect").value = "all";
+    populateScenarios(sc);
+  }
+  const mode = params.get("mode");
+  if (mode === "all" || mode === "head2head") {
+    viewMode = mode;
+    document.getElementById("btnHeadToHead").classList.toggle("active", viewMode === "head2head");
+    document.getElementById("btnAllConfigs").classList.toggle("active", viewMode === "all");
+  }
+  const rep = params.get("rep");
+  if (rep) {
+    const repSelect = document.getElementById("repeatSelect");
+    if ([...repSelect.options].some(o => o.value === rep)) repSelect.value = rep;
+  }
+}
+
+function bindEvents() {
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+  });
+  document.getElementById("catSelect").addEventListener("change", () => {
+    populateScenarios();
+    renderRuns();
+  });
+  document.getElementById("scenarioSelect").addEventListener("change", renderRuns);
+  document.getElementById("repeatSelect").addEventListener("change", renderRuns);
+  document.getElementById("btnHeadToHead").addEventListener("click", () => {
+    viewMode = "head2head";
+    document.getElementById("btnHeadToHead").classList.add("active");
+    document.getElementById("btnAllConfigs").classList.remove("active");
+    renderRuns();
+  });
+  document.getElementById("btnAllConfigs").addEventListener("click", () => {
+    viewMode = "all";
+    document.getElementById("btnAllConfigs").classList.add("active");
+    document.getElementById("btnHeadToHead").classList.remove("active");
+    renderRuns();
+  });
+  document.querySelectorAll(".preset-pill").forEach(pill => {
+    pill.addEventListener("click", () => {
+      const [sid, m, rep] = pill.dataset.preset.split("|");
+      document.getElementById("catSelect").value = "all";
+      populateScenarios(sid);
+      viewMode = m;
+      document.getElementById("btnHeadToHead").classList.toggle("active", viewMode === "head2head");
+      document.getElementById("btnAllConfigs").classList.toggle("active", viewMode === "all");
+      document.getElementById("repeatSelect").value = rep;
+      switchTab("runs");
+      renderRuns();
+    });
+  });
+  document.querySelectorAll(".ch-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      channelMode = btn.dataset.ch;
+      document.querySelectorAll(".ch-btn").forEach(b => b.classList.toggle("active", b.dataset.ch === channelMode));
+      document.querySelectorAll("audio").forEach(el => {
+        if (audioNodeMap.has(el)) applyChannelGains(audioNodeMap.get(el));
+      });
+    });
+  });
+  document.getElementById("fixtureKindSelect").addEventListener("change", renderFixtures);
+  window.addEventListener("hashchange", () => {
+    applyHashParams();
+    renderRuns();
+  });
+}
+
+async function init() {
+  try {
+    const res = await fetch("./player-data.json");
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    DATA = await res.json();
+    renderHero();
+    populateRepeats();
+    populateScenarios("S2_exhibition_human_5db");
+    bindEvents();
+    applyHashParams();
+    renderRuns();
+    renderScorecards();
+    renderFixtures();
+  } catch (err) {
+    document.getElementById("runsApp").innerHTML =
+      `<div class="status-banner">加载 <code>./player-data.json</code> 失败 (${esc(err.message)})。若在本地打开，请运行 <code>npx serve .</code> 后通过 HTTP 访问。</div>`;
+  }
+}
+
+init();
+</script>
+</body>
+</html>

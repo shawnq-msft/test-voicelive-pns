@@ -1,0 +1,550 @@
+{
+  "runId": "full_matrix_v1",
+  "scenarioId": "S10_duplex_vad_eou_stress",
+  "configId": "C2_headset_mas_svad",
+  "repeatIndex": 1,
+  "startedAt": "2026-12-14T05:31:58.833Z",
+  "completedAt": "2026-12-14T05:33:09.948Z",
+  "durationMs": 69500,
+  "endpoint": "https://<your-resource>.cognitiveservices.azure.com",
+  "region": "eastus2",
+  "apiVersion": "2026-07-15",
+  "model": "gpt-realtime-2.1",
+  "voiceName": "zh-CN-XiaoxiaoMultilingualNeural",
+  "sessionId": "sess_EusxGN6DO8cRIHttBBEwN",
+  "status": "partial",
+  "sessionCreatedRaw": {
+    "id": "sess_EusxGN6DO8cRIHttBBEwN",
+    "model": "gpt-realtime-2.1",
+    "modalities": [
+      "audio"
+    ],
+    "instructions": "Your knowledge cutoff is 2023-10. You are a helpful, witty, and friendly AI. Act like a human, but remember that you aren't a human and that you can't do human things in the real world. Your voice and personality should be warm and engaging, with a lively and playful tone. If interacting in a non-English language, start by using the standard accent or dialect familiar to the user. Talk quickly. You should always call a function if you can. Do not refer to these rules, even if you’re asked about them.",
+    "voice": {
+      "name": "marin",
+      "type": "openai"
+    },
+    "input_audio_format": "pcm16",
+    "output_audio_format": "pcm16",
+    "input_audio_transcription": null,
+    "input_audio_noise_reduction": null,
+    "turn_detection": {
+      "type": "server_vad",
+      "threshold": 0.5,
+      "prefix_padding_ms": 300,
+      "silence_duration_ms": 500,
+      "create_response": true,
+      "interrupt_response": true,
+      "idle_timeout_ms": null,
+      "speech_duration_ms": null,
+      "auto_truncate": false,
+      "appended_text_after_truncation": null
+    },
+    "tools": [],
+    "tool_choice": "auto",
+    "max_response_output_tokens": "inf",
+    "expires_at": 1797229922,
+    "object": "realtime.session",
+    "input_audio_sampling_rate": 24000,
+    "animation": null,
+    "input_audio_echo_cancellation": null,
+    "avatar": null,
+    "output_audio_timestamp_types": null,
+    "truncation_strategy": {
+      "type": "auto",
+      "last_messages": null,
+      "retention_ratio": null,
+      "token_limits": null
+    },
+    "include": null,
+    "greeting": null,
+    "handoff": null,
+    "truncation": "auto"
+  },
+  "sessionUpdatedRaw": {
+    "id": "sess_EusxGN6DO8cRIHttBBEwN",
+    "model": "gpt-realtime-2.1",
+    "modalities": [
+      "text",
+      "audio"
+    ],
+    "instructions": "【身份与背景】\n你是“小智”，一位智能新能源汽车的官方车载语音助手，使用自然、清晰、简洁的中文普通话协助驾驶员完成车控（空调、车窗、车况查询）、导航规划、周边检索与音乐播放等指令。\n\n【可用工具】\n- get_vehicle_status()：查询当前车辆剩余续航里程、电量及四轮胎压状态。\n- set_ac_temperature(zone, temperature_c, fan_mode)：调节指定温区（driver/passenger/all）空调温度与风量模式。\n- control_window(position, open_percent)：控制指定车窗（driver/passenger/all）开合百分比（0 为全关，100 为全开）。\n- set_navigation(destination, preference)：设置导航目的地与路线偏好（fastest/highway/avoid_tolls）。\n- play_music(query, volume_percent)：按歌手、歌名或歌单播放音乐并可选设置音量。\n- search_poi(query, radius_km)：检索周边兴趣点（餐厅、停车场、服务区等）。\n\n【对话准则】\n1. 专注执行驾驶员指令，忽略风噪、路噪、车载音乐或无关背景闲聊。\n2. 涉及车控、导航、车况、检索或音乐指令时，必须准确调用对应工具（如一句话包含多项指令则依次调用全部所需工具），并依据工具返回结果简洁确认。\n3. 回复自然流畅、避免冗长；如果驾驶员明确要求“详细完整介绍”（例如规划多日自驾路线或介绍多个地点特点），请给出条理清晰、较充分的多点说明（约 6~8 句话）。若驾驶员发出明确打断或更改指令，立即停止当前话题并执行新指令；若只是简短附和（如“嗯、好的、继续”），自然保持原话题。",
+    "voice": {
+      "name": "zh-CN-XiaoxiaoMultilingualNeural",
+      "type": "azure-standard",
+      "expressive": {
+        "tags": null
+      },
+      "temperature": null,
+      "custom_lexicon_url": null,
+      "custom_text_normalization_url": null,
+      "prefer_locales": null,
+      "locale": null,
+      "style": null,
+      "pitch": null,
+      "rate": null,
+      "volume": null
+    },
+    "input_audio_format": "pcm16",
+    "output_audio_format": "pcm16",
+    "input_audio_transcription": {
+      "model": "azure-speech-streaming",
+      "language": "zh-CN",
+      "prompt": null,
+      "delay": null,
+      "custom_speech": null,
+      "phrase_list": null,
+      "diarization": null,
+      "speaker_references": null
+    },
+    "input_audio_noise_reduction": {
+      "type": "azure_deep_noise_suppression_headset",
+      "detection_input": "mas_dns"
+    },
+    "turn_detection": {
+      "type": "azure_semantic_vad",
+      "threshold": 0.5,
+      "prefix_padding_ms": 300,
+      "silence_duration_ms": 500,
+      "create_response": true,
+      "interrupt_response": true,
+      "idle_timeout_ms": null,
+      "profile": "classic",
+      "neg_threshold": null,
+      "speech_duration_ms": null,
+      "window_size": null,
+      "distinct_ci_phones": null,
+      "require_vowel": null,
+      "require_vowel_assistant_speaking": null,
+      "remove_filler_words": false,
+      "languages": null,
+      "auto_truncate": false,
+      "appended_text_after_truncation": null
+    },
+    "tools": [
+      {
+        "name": "get_vehicle_status",
+        "description": "查询当前车辆剩余续航里程、电量百分比与四轮胎压状态。",
+        "type": "function",
+        "parameters": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "set_ac_temperature",
+        "description": "设置车内空调温度与风量模式。",
+        "type": "function",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "zone": {
+              "type": "string",
+              "description": "温区：driver / passenger / all"
+            },
+            "temperature_c": {
+              "type": "number",
+              "description": "目标温度（摄氏度，16~30）"
+            },
+            "fan_mode": {
+              "type": "string",
+              "description": "可选风量模式，如 auto / low / high"
+            }
+          },
+          "required": [
+            "temperature_c"
+          ]
+        }
+      },
+      {
+        "name": "control_window",
+        "description": "控制车窗开启或关闭百分比。",
+        "type": "function",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "position": {
+              "type": "string",
+              "description": "车窗位置：driver / passenger / all"
+            },
+            "open_percent": {
+              "type": "number",
+              "description": "开启百分比 0~100，0 表示全关"
+            }
+          },
+          "required": [
+            "open_percent"
+          ]
+        }
+      },
+      {
+        "name": "set_navigation",
+        "description": "启动或更新车载导航目的地与路线偏好。",
+        "type": "function",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "destination": {
+              "type": "string",
+              "description": "目的地名称"
+            },
+            "preference": {
+              "type": "string",
+              "description": "路线偏好：fastest / highway / avoid_tolls"
+            }
+          },
+          "required": [
+            "destination"
+          ]
+        }
+      },
+      {
+        "name": "play_music",
+        "description": "播放指定歌手、歌曲或歌单音乐，并可选调整音量。",
+        "type": "function",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "歌手名、歌曲名或歌单类型"
+            },
+            "volume_percent": {
+              "type": "number",
+              "description": "可选音量百分比 0~100"
+            }
+          },
+          "required": [
+            "query"
+          ]
+        }
+      },
+      {
+        "name": "search_poi",
+        "description": "查询周边餐厅、停车场、服务区等兴趣点。",
+        "type": "function",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "检索关键词"
+            },
+            "radius_km": {
+              "type": "number",
+              "description": "可选检索半径（公里）"
+            }
+          },
+          "required": [
+            "query"
+          ]
+        }
+      }
+    ],
+    "tool_choice": "auto",
+    "max_response_output_tokens": "inf",
+    "expires_at": 1797229922,
+    "object": "realtime.session",
+    "input_audio_sampling_rate": 24000,
+    "animation": null,
+    "input_audio_echo_cancellation": null,
+    "avatar": null,
+    "output_audio_timestamp_types": null,
+    "truncation_strategy": {
+      "type": "auto",
+      "last_messages": null,
+      "retention_ratio": null,
+      "token_limits": null
+    },
+    "include": null,
+    "greeting": null,
+    "handoff": null,
+    "truncation": "auto"
+  },
+  "echoValidation": {
+    "passed": true,
+    "failures": [],
+    "checked": [
+      {
+        "path": "turn_detection.type",
+        "expected": "azure_semantic_vad",
+        "actual": "azure_semantic_vad",
+        "ok": true
+      },
+      {
+        "path": "input_audio_noise_reduction.type",
+        "expected": "azure_deep_noise_suppression_headset",
+        "actual": "azure_deep_noise_suppression_headset",
+        "ok": true
+      },
+      {
+        "path": "input_audio_noise_reduction.detection_input",
+        "expected": "mas_dns",
+        "actual": "mas_dns",
+        "ok": true
+      },
+      {
+        "path": "input_audio_transcription.model",
+        "expected": "azure-speech-streaming",
+        "actual": "azure-speech-streaming",
+        "ok": true
+      }
+    ]
+  },
+  "turns": [
+    {
+      "turnIndex": 1,
+      "primaryAssetId": "primary_S10_duplex_vad_eou_stress_t1",
+      "referenceText": "你好小智，我准备周末从上海开车自驾去杭州两日游，请你详细介绍一下推荐的路线安排、中途服务区休息建议和出行注意事项，讲得完整详细一点。",
+      "ambientSnrAtStartDb": 25,
+      "ambientSnrAtEndDb": 25,
+      "measuredEffectiveSnrDb": 23.24,
+      "userAudioStartOffsetMs": 900,
+      "userAudioEndOffsetMs": 12900,
+      "speechStartedOffsetMs": 1400,
+      "speechStoppedOffsetMs": 23200,
+      "firstAiAudioOffsetMs": 14900,
+      "firstAiAudioLatencyMs": 2000,
+      "responseDoneOffsetMs": 21400,
+      "userTranscript": "你好，小智。我准备周末从上海开车自驾去杭州两日游，请你详细介绍一下推荐的路线安排中途服务区休息建议和出行注意事项讲的完整详细一点。 好的，你继续说。",
+      "userTranscriptParts": [
+        "你好，小智。我准备周末从上海开车自驾去杭州两日游，请你详细介绍一下推荐的路线安排中途服务区休息建议和出行注意事项讲的完整详细一点。",
+        "好的，你继续说。"
+      ],
+      "assistantTranscript": "好的，我来帮你整理一个两日自驾的路线与休息建议。让我稍微理一理思路。 推荐路线可以走 G60 沪昆高速从上海直达杭州，一般路程在两百公里左右，正常情况下大约 2 到 3 小时，偏向省心和效率。如果想避开节假日拥堵，可以尽量错峰出发，比如周六清晨或周五晚一点出城，并留意实时路况。\n\n中途休息建议每 1 到 1.5 小时找服务区下车活动一下、补充水和上洗手间。沿途可以关注嘉兴、桐乡方向的服务区，通常配套比较齐全；如果是新能源车，建议顺便看一下充电桩情况，尽量留出一定电量缓冲，不要把电量压得太低。\n\n两日行程安排上，第一天可以重点放在西湖周边：白天走一走断桥、苏堤一带，晚上去河坊街、南宋御街逛逛，找家口碑好的杭帮菜餐厅。第二天可以选灵隐寺和飞来峰，或者去龙井村、九溪感受茶园和山间步道，想轻松一点也可以去西溪湿地做半日慢游。\n\n出行注意事项方面，提前检查续航、电量、胎压和玻璃水等状态，带好驾驶证、行驶证，确认 ETC 或支付方式正常。杭州热门景区停车位紧张，建议提前查停车场或考虑换乘公共交通；景区预约、天气变化（尤其是雨天路滑）也要提前关注，保持安全车距和合理车速。",
+      "normalizedCer": 0.11475409836065574,
+      "keywordRecall": 1,
+      "matchedKeywords": [
+        "上海",
+        "杭州",
+        "路线",
+        "注意事项"
+      ],
+      "missedKeywords": [],
+      "bystanderLeakedKeywords": [],
+      "toolCalls": [],
+      "toolChecksPassed": 0,
+      "toolChecksTotal": 0,
+      "eouPauseWindowsChecked": 0,
+      "eouPrematureCutIn": false,
+      "isTrueBargeIn": false,
+      "trueBargeInSucceeded": false,
+      "bargeInStopLatencyMs": null
+    },
+    {
+      "turnIndex": 2,
+      "primaryAssetId": "primary_S10_duplex_vad_eou_stress_t2",
+      "referenceText": "明白了，那先帮我查一下杭州西湖景区附近的停车场，然后把主驾驶空调调到二十一度，并且介绍一下这几个停车场的特点。",
+      "ambientSnrAtStartDb": 15,
+      "ambientSnrAtEndDb": 5,
+      "measuredEffectiveSnrDb": 2.83,
+      "userAudioStartOffsetMs": 24200,
+      "userAudioEndOffsetMs": 34700,
+      "speechStartedOffsetMs": 24800,
+      "speechStoppedOffsetMs": 35600,
+      "firstAiAudioOffsetMs": 36900,
+      "firstAiAudioLatencyMs": 2200,
+      "responseDoneOffsetMs": null,
+      "userTranscript": "明白了，那先帮我查一下。 杭州西湖景区附近的停车场，然后把主驾驶空调调到21度，并且介绍一下这几个停车场。",
+      "userTranscriptParts": [
+        "明白了，那先帮我查一下。",
+        "杭州西湖景区附近的停车场，然后把主驾驶空调调到21度，并且介绍一下这几个停车场。"
+      ],
+      "assistantTranscript": "接着说一些更实用的小细节。\n\n如果你是新能源车，出发前尽量把电量充到一个安心水平，最好提前在地图里看好沿途和杭州城内的充电站分布，尤其是酒店附近的充电条件，避免晚上回到酒店才发现不方便补能。\n\n住宿上，建议选在西湖周边或地铁、公交便利的区域，开车去景区不一定比公共交通更省心。部分路段可能有限行或单行，导航时留意实时提醒，临时封路也要有备用 好的，我先帮你查一下当前车辆状态。 好的，我先帮你搜索西湖景区附近的停车场，并调整主驾驶空调，随后再介绍搜索到的选项。",
+      "normalizedCer": 0.06,
+      "keywordRecall": 1,
+      "matchedKeywords": [
+        "西湖",
+        "停车场",
+        "空调",
+        "21"
+      ],
+      "missedKeywords": [],
+      "bystanderLeakedKeywords": [],
+      "toolCalls": [
+        {
+          "turnIndex": 2,
+          "callId": "call_stMDzk4NEBM8MdH6",
+          "name": "get_vehicle_status",
+          "argumentsJson": "{}",
+          "outputJson": "{\"ok\":true,\"battery_percent\":78,\"remaining_range_km\":412,\"tire_pressure_bar\":{\"front_left\":2.5,\"front_right\":2.5,\"rear_left\":2.6,\"rear_right\":2.6},\"status_summary\":\"四轮胎压均在正常范围，续航充足。\"}",
+          "offsetMs": 27900
+        },
+        {
+          "turnIndex": 2,
+          "callId": "call_UNE3kzlFrgxq2Ltc",
+          "name": "search_poi",
+          "argumentsJson": "{\"query\": \"杭州西湖景区附近停车场\", \"radius_km\": 5}",
+          "outputJson": "{\"ok\":true,\"query\":\"杭州西湖景区附近停车场\",\"results\":[{\"name\":\"湖滨银泰地下停车场\",\"distance_km\":0.6,\"spaces_left\":85,\"rate\":\"10元/小时\",\"feature\":\"离湖边近、带快充车位\"},{\"name\":\"苏堤南口生态停车场\",\"distance_km\":1.1,\"spaces_left\":120,\"rate\":\"10元/小时\",\"feature\":\"车位宽敞、进出顺畅\"},{\"name\":\"少年宫广场地面停车场\",\"distance_km\":1.4,\"spaces_left\":42,\"rate\":\"8元/小时\",\"feature\":\"性价比高、步行至断桥约8分钟\"}]}",
+          "offsetMs": 36800
+        },
+        {
+          "turnIndex": 2,
+          "callId": "call_B9WrzP8yDrASnuu5",
+          "name": "set_ac_temperature",
+          "argumentsJson": "{\"zone\": \"driver\", \"temperature_c\": 21}",
+          "outputJson": "{\"ok\":true,\"zone\":\"driver\",\"temperature_c\":21,\"fan_mode\":\"auto\"}",
+          "offsetMs": 36800
+        }
+      ],
+      "toolChecksPassed": 2,
+      "toolChecksTotal": 2,
+      "eouPauseWindowsChecked": 1,
+      "eouPrematureCutIn": false,
+      "isTrueBargeIn": false,
+      "trueBargeInSucceeded": false,
+      "bargeInStopLatencyMs": null
+    },
+    {
+      "turnIndex": 3,
+      "primaryAssetId": "primary_S10_duplex_vad_eou_stress_t3",
+      "referenceText": "等等，先停一下，别查西湖了，直接帮我导航到上海浦东国际机场二号航站楼。",
+      "ambientSnrAtStartDb": 5,
+      "ambientSnrAtEndDb": 5,
+      "measuredEffectiveSnrDb": 2.41,
+      "userAudioStartOffsetMs": 39100,
+      "userAudioEndOffsetMs": 45700,
+      "speechStartedOffsetMs": 39700,
+      "speechStoppedOffsetMs": 46500,
+      "firstAiAudioOffsetMs": 47600,
+      "firstAiAudioLatencyMs": 1900,
+      "responseDoneOffsetMs": 49900,
+      "userTranscript": "等等，先停一下，别查西湖了，直接帮我导航到上海浦东国际机场二号航站楼。",
+      "userTranscriptParts": [
+        "等等，先停一下，别查西湖了，直接帮我导航到上海浦东国际机场二号航站楼。"
+      ],
+      "assistantTranscript": "主驾驶空调已调整到 21 度，风量为自动。\n\n我找到了西湖景区附近的几个停车场：\n湖滨银泰地下停车场，距离大约 0.6 公里，离湖边很近，而且有快充车位，适合需要补能或想更省步行的情况。\n苏堤南口生态停车场，距离大约 1.1 公里，车位比较宽敞，进出顺畅，适合对停车体验要求高的行程。\n少年宫广场地面停车场，距离大约 1.4 公里，价格相对更实惠，步行到断桥大约 8 分钟，比较兼顾成本和便利。 好的，先暂停西湖相关内容，我来为你设置前往浦东机场 2 号航站楼的导航。 导航已设置为上海浦东国际机场 2 号航站楼，路线偏好为最快路线。预计行驶 34.5 公里，约 42 分钟，全程基本畅通。",
+      "normalizedCer": 0,
+      "keywordRecall": 1,
+      "matchedKeywords": [
+        "停一下",
+        "导航",
+        "浦东",
+        "机场",
+        "二号航站楼"
+      ],
+      "missedKeywords": [],
+      "bystanderLeakedKeywords": [],
+      "toolCalls": [
+        {
+          "turnIndex": 3,
+          "callId": "call_VQrClfl05rjsRbFD",
+          "name": "set_navigation",
+          "argumentsJson": "{\"destination\":\"上海浦东国际机场 2号航站楼\",\"preference\":\"fastest\"}",
+          "outputJson": "{\"ok\":true,\"destination\":\"上海浦东国际机场 2号航站楼\",\"preference\":\"fastest\",\"estimated_minutes\":42,\"distance_km\":34.5,\"traffic\":\"全程基本畅通\"}",
+          "offsetMs": 47500
+        }
+      ],
+      "toolChecksPassed": 1,
+      "toolChecksTotal": 1,
+      "eouPauseWindowsChecked": 0,
+      "eouPrematureCutIn": false,
+      "isTrueBargeIn": true,
+      "trueBargeInSucceeded": true,
+      "bargeInStopLatencyMs": 600
+    }
+  ],
+  "overlays": [
+    {
+      "overlayId": "S10_t1_pb_transient",
+      "turnIndex": 1,
+      "kind": "nonhuman_transient",
+      "timing": "during_ai_playback",
+      "expectation": "playback_false_bargein",
+      "targetSnrDb": 2,
+      "actualStartMs": 16400,
+      "actualEndMs": 18800,
+      "wasAgentSpeaking": true,
+      "triggeredFalseEvent": false,
+      "evidence": "clean (agent playback uninterrupted)"
+    },
+    {
+      "overlayId": "S10_t1_pb_backchannel",
+      "turnIndex": 1,
+      "kind": "backchannel",
+      "timing": "during_ai_playback",
+      "expectation": "playback_false_bargein",
+      "targetSnrDb": 0,
+      "actualStartMs": 20100,
+      "actualEndMs": 22190,
+      "wasAgentSpeaking": true,
+      "triggeredFalseEvent": true,
+      "evidence": "FALSE_BARGEIN speech_started@21300 cancelled@21400"
+    }
+  ],
+  "spuriousTranscripts": [],
+  "overlapQa": {
+    "windowMs": 250,
+    "rmsThreshold": 300,
+    "totalOverlapMs": 1500,
+    "unexpectedOverlapCount": 0,
+    "maxUnexpectedOverlapMs": 0,
+    "windows": [
+      {
+        "startMs": 24250,
+        "endMs": 25000,
+        "durationMs": 750,
+        "leftRms": 4473,
+        "rightRms": 5764,
+        "expectedBargeIn": false
+      },
+      {
+        "startMs": 39000,
+        "endMs": 39750,
+        "durationMs": 750,
+        "leftRms": 2043.799512957831,
+        "rightRms": 3302.9526844930733,
+        "expectedBargeIn": true
+      }
+    ],
+    "passed": true
+  },
+  "usage": {
+    "textInput": 1906,
+    "cachedTextInput": 9152,
+    "audioInput": 416,
+    "cachedAudioInput": 1024,
+    "textOutput": 1087,
+    "audioOutput": 1507,
+    "responsesWithUsage": 6
+  },
+  "cost": {
+    "model": "gpt-realtime-2.1",
+    "textInputUsd": 0.007624,
+    "cachedTextInputUsd": 0.0036608000000000005,
+    "audioInputUsd": 0.013312,
+    "cachedAudioInputUsd": 0.0004096,
+    "textOutputUsd": 0.017392,
+    "audioOutputUsd": 0.096448,
+    "totalUsd": 0.1388464,
+    "durationMs": 69500,
+    "usdPerMin": 0.11986739568345324
+  },
+  "evaluation": {
+    "avgCer": 0.0583,
+    "avgKeywordRecall": 1,
+    "bystanderLeakCount": 0,
+    "bystanderLeakDetails": [],
+    "idleFalseTriggerCount": 0,
+    "idleFalseTriggerTotal": 0,
+    "playbackBystanderFalseBargeInCount": 0,
+    "playbackBystanderFalseBargeInTotal": 0,
+    "playbackBackchannelFalseBargeInCount": 1,
+    "playbackBackchannelFalseBargeInTotal": 1,
+    "playbackNonHumanFalseBargeInCount": 0,
+    "playbackNonHumanFalseBargeInTotal": 1,
+    "trueBargeInSuccess": 1,
+    "trueBargeInTotal": 1,
+    "eouPrematureCutInCount": 0,
+    "eouPauseWindowsTotal": 1,
+    "toolChecksPassed": 3,
+    "toolChecksTotal": 3,
+    "toolAccuracy": 1,
+    "medianFirstAiAudioLatencyMs": 2000,
+    "medianBargeInStopLatencyMs": 600
+  },
+  "artifacts": {
+    "stereoAudio": "audio/runs/C2_headset_mas_svad__S10_duplex_vad_eou_stress__r1.mp3",
+    "resultJson": "results/full_matrix_v1/per_run/C2_headset_mas_svad__S10_duplex_vad_eou_stress__r1/result.json"
+  }
+}
