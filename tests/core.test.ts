@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -7,6 +8,7 @@ import {
   loadFixtureManifest,
   loadWavPcm16Samples,
   runStereoOverlapQa,
+  trimTtsLeadIn,
 } from "../src/audio-mixer.js";
 import {
   auditOverlaysAgainstEvents,
@@ -17,16 +19,123 @@ import {
   normalizeChineseForEval,
 } from "../src/evaluator.js";
 import { PERSONA_PROMPTS, executeDeterministicMockTool } from "../src/mock-tools.js";
-import { accumulateUsageFromRaw, computeCostBreakdown, emptyUsage } from "../src/pricing.js";
+import { accumulateUsageFromRaw, computeCostBreakdown, emptyUsage, s2sRateCard } from "../src/pricing.js";
+import { auditBargeIn, measureTurn, summarizeS2s, writeS2sReport } from "../src/s2s.js";
 import type {
   OverlayExecutionRecord,
   ScenarioDef,
   TurnResult,
   VoiceLiveConfigDef,
 } from "../src/types.js";
-import { verifyEchoChecks } from "../src/voicelive-runner.js";
+import { bargeInDue, canFollowUpTool, DEFAULT_AGENT_VOICE, s2sConfig, verifyEchoChecks } from "../src/voicelive-runner.js";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
+
+describe("Audible S2S", () => {
+  const turn = { turnIndex: 1, userAudioStartOffsetMs: 100, userAudioEndOffsetMs: 300 };
+  const primary = new Int16Array(4800).fill(1300, 0, 2400);
+  const stop = (timelineMs: number) => ({ type: "input_audio_buffer.speech_stopped", timelineMs, turnIndex: 1 });
+  const audio = (timelineMs: number, playbackStartMs = timelineMs) => {
+    const event = { turnIndex: 1, timelineMs, belongsToActiveTurn: true, responseId: `id${timelineMs}` };
+    return [{ ...event, type: "response.created" }, { ...event, type: "response.audio.first_delta", playbackStartMs }];
+  };
+  function recording(...starts: number[]) {
+    const stereo = Buffer.alloc(2000 * 96);
+    for (let i = 2; i < stereo.length; i += 4) stereo.writeInt16LE(5000, i);
+    for (const ms of starts) {
+      for (let i = ms * 96; i < (ms + 20) * 96; i += 4) stereo.writeInt16LE(1000, i);
+    }
+    return stereo;
+  }
+
+  it("uses isolated speech end and actual queued playback, not a loud mic, trailing silence or earlier audio", () => {
+    const events = [stop(400), ...audio(600, 800),
+      { type: "response.create.after_tool_done", timelineMs: 850, turnIndex: 1 }, ...audio(900, 1200)];
+    expect(measureTurn(turn, primary, recording(610, 840, 950, 1250), events, 1800)).toMatchObject({
+      userEndMs: 200, onset: 840, s2sMs: 640, endToStopMs: 200, stopToPacketMs: 200,
+      packetToSpeechMs: 240, beforeToolFollowup: true, toolFollowupMs: 1050,
+    });
+  });
+
+  it("skips a silent flushed response but rejects actual premature speech", () => {
+    const events = [stop(120), ...audio(130),
+      { type: "input_audio_buffer.speech_started", timelineMs: 180, flushedMs: 400 },
+      stop(600), ...audio(1100)];
+    expect(measureTurn(turn, primary, recording(420, 1200), events, 1600)).toMatchObject({
+      s2sMs: 1000, stopToPacketMs: 500,
+    });
+    expect(measureTurn(turn, primary, recording(140, 1200), events, 1600).reason).toBe("premature");
+  });
+
+  it("cannot borrow speech from another response, a finished clip or a subsequent turn", () => {
+    const events = [stop(400), ...audio(600)];
+    const mismatched = events.map((e) => e.type === "response.audio.first_delta" ? { ...e, responseId: "other" } : e);
+    expect(measureTurn(turn, primary, recording(820), mismatched, 1200).reason).toBe("missing-response");
+    expect(measureTurn(turn, primary, recording(820), events, 820).reason).toBe("inaudible");
+    const done = { type: "response.done", timelineMs: 680, responseId: "id600", playbackEndMs: 800 };
+    expect(measureTurn(turn, primary, recording(820), [...events, done], 1200).reason).toBe("inaudible");
+    expect(summarizeS2s([1490, 1500, null])).toMatchObject({ planned: 3, measured: 2, under1500: 1, medianMs: 1495 });
+  });
+
+  it("trims only the quiet prefix, preserving soft speech, a guard frame and subsequent silence", () => {
+    const packet = Buffer.alloc(200 * 48);
+    for (let i = 90 * 48; i < 110 * 48; i += 2) packet.writeInt16LE(60, i);
+    expect(trimTtsLeadIn(packet).equals(packet.subarray(80 * 48))).toBe(true);
+    expect(trimTtsLeadIn(Buffer.alloc(200 * 48)).length).toBe(80 * 48);
+  });
+
+  it("keeps unstarted jobs in the denominator after abort without inventing recordings or usage", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "s2s-test-"));
+    const dir = path.join(root, "runs", "aborted");
+    fs.mkdirSync(dir, { recursive: true });
+    try {
+      const scenarios: ScenarioDef[] = JSON.parse(fs.readFileSync(path.join(ROOT, "cases", "scenarios.json"), "utf8"));
+      const manifest = loadFixtureManifest(path.join(ROOT, "fixtures", "manifest.json"));
+      const job = { model: "gpt-realtime-1.5", config: "C5_s2s_300", scenario: "S0_clean_baseline", repeat: 1 };
+      fs.writeFileSync(path.join(dir, "planned.json"), JSON.stringify([job, { ...job, repeat: 2 }]));
+      expect(() => writeS2sReport(root, "aborted", [], scenarios, manifest)).toThrow("2 planned jobs missing");
+      const report = JSON.parse(fs.readFileSync(path.join(dir, "s2s.json"), "utf8"));
+      expect(report).toMatchObject({ rows: [], weightedUsdPerMin: null, summary: [
+        { planned: 8, measured: 0, under1500: 0, medianMs: null },
+      ] });
+      expect(fs.readFileSync(path.join(dir, "s2s.csv"), "utf8").trim().split("\n")).toHaveLength(9);
+    } finally {
+      fs.rmSync(root, { recursive: true });
+    }
+  });
+
+  it("does not request another tool response over a newly committed utterance, interruption or cancellation", () => {
+    expect(canFollowUpTool("completed", true, false, false)).toBe(true);
+    expect(canFollowUpTool("completed", true, false, true)).toBe(false);
+    expect(canFollowUpTool("completed", true, true, false)).toBe(false);
+    expect(canFollowUpTool("completed", false, false, false)).toBe(false);
+    expect(canFollowUpTool("cancelled", true, false, false)).toBe(false);
+  });
+
+  it("waits for post-input playback and does not count a speech start in silence as a successful interruption", () => {
+    const t = { userAudioEndOffsetMs: 37880, firstAiAudioLatencyMs: null };
+    expect(bargeInDue(t, 2200, 41000, true)).toBe(false);
+    const replied = { ...t, firstAiAudioLatencyMs: 1000 };
+    expect(bargeInDue(replied, 2200, 41000, true)).toBe(false);
+    expect(bargeInDue(replied, 2200, 41080, false)).toBe(false);
+    expect(bargeInDue(replied, 2200, 41080, true)).toBe(true);
+    const launch = { type: "true_barge_in.launching_next_turn", timelineMs: 37880, nextTurnIndex: 3, agentStillPlaying: false };
+    const detection = { type: "true_barge_in.detected", timelineMs: 39320, turnIndex: 3, flushedMs: 0, bargeInStopLatencyMs: 1440 };
+    expect(auditBargeIn([launch, detection], 3)).toMatchObject({ bargeInDetectionMs: 1440, bargeInStopMs: null });
+    const during = { ...launch, agentStillPlaying: true };
+    expect(auditBargeIn([during, detection], 3).bargeInStopMs).toBeNull();
+    const drained = { ...detection, bargeInDetectionMs: 1440, bargeInStopLatencyMs: null };
+    expect(auditBargeIn([during, drained], 3)).toMatchObject({ bargeInDetectionMs: 1440, bargeInStopMs: null });
+    expect(auditBargeIn([during, { ...detection, flushedMs: 200 }], 3).bargeInStopMs).toBe(1440);
+  });
+
+  it("rejects truncated tool arguments instead of executing a default operation or awarding a substring match", () => {
+    const name = "control_window";
+    const argumentsJson = '{"position":"driver';
+    expect(executeDeterministicMockTool(name, argumentsJson).result).toEqual({ ok: false, error_code: "INVALID_TOOL_ARGUMENTS" });
+    expect(evaluateToolChecks([{ name, requiredArgsSubstrings: { position: ["driver"] } }], [{ name, argumentsJson }]).passed).toBe(0);
+  });
+});
 
 describe("SimulatedPlaybackQueue", () => {
   it("flushes unplayed buffered audio on barge-in and keeps only heard portion", () => {
@@ -54,6 +163,20 @@ describe("SimulatedPlaybackQueue", () => {
 });
 
 describe("ContinuousAcousticMixer & SNR calibration", () => {
+  it("preserves the same ramp, primary and overlay samples in five small chunks", () => {
+    const setup = () => {
+      const mixer = new ContinuousAcousticMixer(Int16Array.of(810, -1720, 1250), 25);
+      mixer.startAmbientRamp(0, 80);
+      mixer.startPrimaryTrack("voice", new Int16Array(2150).fill(1700));
+      mixer.startOverlayTrack("other", "bystander", new Int16Array(910).fill(-800), 5);
+      return mixer;
+    };
+    const small = setup();
+    const chunks = Array.from({ length: 5 }, () => small.nextChunk(20).pcm16);
+    expect(Buffer.concat(chunks).equals(setup().nextChunk100ms().pcm16)).toBe(true);
+    expect(small.getTimelineMs()).toBe(100);
+  });
+
   it("smoothly ramps ambient noise from quiet (+25dB) to loud (0dB) without clipping", () => {
     const manifest = loadFixtureManifest(path.join(ROOT, "fixtures", "manifest.json"));
     const windEntry = manifest.assets["ambient_car_window_buffeting"];
@@ -128,6 +251,15 @@ describe("ContinuousAcousticMixer & SNR calibration", () => {
 });
 
 describe("6-Category Pricing & USD/min math", () => {
+  it("uses Mini input and Azure Standard synthesis rates without repricing historical Pro audio", () => {
+    const usage = { ...emptyUsage(), audioInput: 1000, audioOutput: 2000 };
+    const mini = computeCostBreakdown("gpt-realtime-2.1-mini", usage, 60000);
+    expect(mini.totalUsd).toBeCloseTo(0.063, 8);
+    const pro = "gpt-realtime-2.1";
+    expect(computeCostBreakdown(pro, usage, 60000).totalUsd).toBeCloseTo(0.16, 8);
+    expect(computeCostBreakdown(pro, usage, 60000, s2sRateCard(pro)).totalUsd).toBeCloseTo(0.094, 8);
+  });
+
   it("computes disjoint 6-category usage and USD/min accurately", () => {
     const usage = emptyUsage();
     accumulateUsageFromRaw(usage, {
@@ -255,6 +387,41 @@ describe("Evaluator: Chinese numeral canonicalization, CER, bystander leak, tool
 });
 
 describe("Config Echo Verification & Unscripted Prompt Discipline", () => {
+  it("derives a separate profile and fails closed on voice, model or preprocessing substitution", () => {
+    const configs: VoiceLiveConfigDef[] = JSON.parse(fs.readFileSync(path.join(ROOT, "cases", "configs.json"), "utf8"));
+    const original = structuredClone(configs);
+    const model = "gpt-realtime-2.1";
+    const config = s2sConfig(configs, model, 220, { fast: true });
+    expect(configs).toEqual(original);
+    const voice = { name: DEFAULT_AGENT_VOICE, type: "azure-standard" };
+    const auto = { create_response: true, interrupt_response: true };
+    const echo = { ...config.sessionPatch, turn_detection: { ...config.sessionPatch.turn_detection, ...auto },
+      input_audio_format: "pcm16", input_audio_sampling_rate: 24000,
+      output_audio_format: "pcm16", model, voice };
+    const check = (patch: object) => verifyEchoChecks({ ...echo, ...patch }, config.requiredEchoChecks).passed;
+    expect(check({})).toBe(true);
+    expect(check({ voice: { ...voice, type: "azure-realtime-native" } })).toBe(false);
+    expect(check({ voice: { ...voice, name: "other" } })).toBe(false);
+    expect(check({ model: "gpt-realtime-mini" })).toBe(false);
+    expect(check({ input_audio_noise_reduction: null })).toBe(false);
+    expect(check({ input_audio_transcription: { model: "azure-speech-streaming" } })).toBe(false);
+    expect(check({ turn_detection: { ...echo.turn_detection, silence_duration_ms: 500 } })).toBe(false);
+    expect(() => s2sConfig(configs, model, 0)).toThrow("silence");
+    expect(() => s2sConfig(configs, model, 130, { noEou: true })).toThrow("--fast");
+    expect(() => s2sConfig(configs, model, 130, { fast: true, interim: true })).toThrow("gpt-4.1-mini");
+    const interim = s2sConfig(configs, "gpt-4.1-mini", 130, { fast: true, interim: true });
+    const interimEcho = { ...echo, ...interim.sessionPatch, model: "gpt-4.1-mini",
+      turn_detection: { ...auto, ...interim.sessionPatch.turn_detection } };
+    expect(verifyEchoChecks(interimEcho, interim.requiredEchoChecks).passed).toBe(true);
+    expect(verifyEchoChecks({ ...interimEcho, interim_response: null }, interim.requiredEchoChecks).passed).toBe(false);
+    const brief = s2sConfig(configs, model, 100, { fast: true, brief: true, noEou: true });
+    const shortEcho = { ...echo, ...brief.sessionPatch, turn_detection: { ...brief.sessionPatch.turn_detection, ...auto } };
+    expect(verifyEchoChecks(shortEcho, brief.requiredEchoChecks).passed).toBe(true);
+    expect(verifyEchoChecks({ ...shortEcho, voice }, brief.requiredEchoChecks).passed).toBe(false);
+    expect(verifyEchoChecks({ ...shortEcho, turn_detection: { ...echo.turn_detection, silence_duration_ms: 100 } },
+      brief.requiredEchoChecks).passed).toBe(false);
+  });
+
   it("fails verifyEchoChecks when server drops nested PNS/VAD/EOU fields", () => {
     const configs = JSON.parse(
       fs.readFileSync(path.join(ROOT, "cases", "configs.json"), "utf-8"),

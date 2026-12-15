@@ -674,6 +674,17 @@
   .prose h4:first-child { margin-top: 0; }
   .prose ul { margin: 6px 0; padding-left: 20px; }
   .prose li { margin: 4px 0; }
+  #s2sApp select { width: 100%; }
+  #s2sTurns { display: flex; flex-wrap: wrap; gap: 6px; }
+  #s2sTurns button {
+    background: var(--surface);
+    color: var(--accent);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 8px;
+    cursor: pointer;
+  }
+  #s2sTurns button:hover { text-decoration: underline; }
 
   .empty-banner {
     background: var(--surface);
@@ -750,6 +761,14 @@
 </div>
 
 <main class="container">
+  <details class="major-fold" id="foldS2s">
+    <summary>
+      <span>S2S 延迟实验 · 用户说完后，助手多久开口？</span>
+      <span class="fold-hint">对比试听</span>
+    </summary>
+    <div class="major-fold-body prose" id="s2sApp" aria-live="polite">正在加载独立实验…</div>
+  </details>
+
   <div id="scenariosApp">
     <div class="empty-banner">正在加载实测录音与指标…</div>
   </div>
@@ -1117,6 +1136,7 @@ function renderHeaderAndHero() {
 
   const links = document.getElementById("headerLinks");
   links.innerHTML = `
+    <a href="#foldS2s">S2S 延迟试听</a>
     <a href="${esc(DATA.reportUrl)}" target="_blank" rel="noopener">完整报告</a>
     <a href="${esc(DATA.csvUrl)}" download>下载 CSV</a>
     <a href="${esc(DATA.repoUrl)}" target="_blank" rel="noopener">GitHub</a>
@@ -1220,7 +1240,7 @@ function renderCardHtml(r, rankIndex) {
         <div class="turn-box">
           <div class="turn-meta">
             <span><strong>Turn ${t.turnIndex}</strong> · CER ${pct(t.normalizedCer ?? 0)} · 关键词 ${pct(t.keywordRecall ?? 0)}</span>
-            <span>首字 ${msFmt(t.firstAiAudioLatencyMs)}</span>
+            <span>回复首包 ${msFmt(t.firstAiAudioLatencyMs)}</span>
           </div>
           <div class="turn-line"><b>原句：</b>${esc(t.referenceText || "")}</div>
           <div class="turn-line"><b>识别：</b>${userAsr}</div>
@@ -1277,7 +1297,7 @@ function renderCardHtml(r, rankIndex) {
           <div class="mk-val ${flCls}">${flCount} 次</div>
         </div>
         <div class="mk">
-          <div class="mk-label">首字延迟</div>
+          <div class="mk-label" title="输入片段发送完毕至收到首个非空音频包，不是闭音到开口">回复首包延迟</div>
           <div class="mk-val">${msFmt(ev.medianFirstAiAudioLatencyMs)}</div>
         </div>
       </div>
@@ -1424,7 +1444,7 @@ function renderHeadToHeadTable(c0, c5) {
     ["↳ 主说话人附和误打断", ratio(c0.playbackBackchannelFalseBargeInCount, c0.playbackBackchannelFalseBargeInTotal), ratio(c5.playbackBackchannelFalseBargeInCount, c5.playbackBackchannelFalseBargeInTotal), "turn_taking_classifier"],
     ["真实新指令打断召回", ratio(c0.trueBargeInSuccess, c0.trueBargeInTotal), ratio(c5.trueBargeInSuccess, c5.trueBargeInTotal), "越高越好"],
     ["EOU 停顿过早抢话", ratio(c0.eouPrematureCutInCount, c0.eouPauseWindowsTotal), ratio(c5.eouPrematureCutInCount, c5.eouPauseWindowsTotal), "semantic EOU"],
-    ["首字延迟中位数 / 有效单价", `${msFmt(c0.medianFirstAiAudioLatencyMs)} · $${c0.activeWeightedUsdPerMin.toFixed(4)}/min`, `${msFmt(c5.medianFirstAiAudioLatencyMs)} · $${c5.activeWeightedUsdPerMin.toFixed(4)}/min`, "剔除 $0 死锁"],
+    ["回复首包中位数 / 有效单价", `${msFmt(c0.medianFirstAiAudioLatencyMs)} · $${c0.activeWeightedUsdPerMin.toFixed(4)}/min`, `${msFmt(c5.medianFirstAiAudioLatencyMs)} · $${c5.activeWeightedUsdPerMin.toFixed(4)}/min`, "有效轮次，非声学 S2S"],
   ];
   return `
     <div class="table-wrap">
@@ -1551,6 +1571,97 @@ function renderFixtures() {
   wireAudioElements(app, false);
 }
 
+async function loadS2s() {
+  const app = document.getElementById("s2sApp");
+  try {
+    const res = await fetch("./results/s2s/summary.json");
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const { reference, trials, rows, costs } = await res.json();
+    const baseline = DATA.results.find(r => r.configId === "C5_recommended" &&
+      r.scenarioId === "S0_clean_baseline" && r.repeatIndex === 1);
+    const clean = trials.find(t => t.runId === "s2s_confirm_clean").summary[0];
+    const screen = trials.find(t => t.runId === "s2s_15_noeou130").summary[0];
+    const comparison = [
+      ["130 ms 独立复测", clean],
+      ["历史 C5 推荐", reference.find(r => r.group.includes(" C5_recommended S0_"))],
+      ["历史 C0 默认", reference.find(r => r.group.includes(" C0_default S0_"))],
+      ["130 ms 单场初筛", screen],
+    ];
+    const samples = rows.filter(r => r.audioUrl && r.phase === "confirmation")
+      .concat(rows.filter(r => r.audioUrl && r.phase === "screening"));
+    const sampleLabel = r => {
+      if (r.runId === "s2s_confirm_clean") return `S0 安静复测 r${r.repeat}`;
+      if (r.runId === "s2s_15_noeou130") return "S0 单场初筛";
+      if (r.interim) return "S0 即时回应 · 抢话";
+      return { S8: "S8 开窗风噪", S9: "S9 风噪与乘客", S10: "S10 停顿与打断" }[r.scenario.split("_")[0]];
+    };
+    app.innerHTML = `
+      <h4>安静车内复测：中位 ${clean.medianMs} ms，只有 ${clean.under1500}/${clean.planned} 轮低于 1.5 秒</h4>
+      <p>两轮达标的都是“正在操作”之类的开场语。工具返回后，助手分别在闭音后 3950 和 3985 ms 开始播报结果。另有两轮抢话，不计入中位数，仍计入达标率分母。建议保留 C5。</p>
+      <div class="fixture-grid">
+        <div class="fixture-card">
+          <b>对照 · S0 安静车内，C5 r1</b>
+          <audio controls preload="none" aria-label="C5 基线" src="${esc(baseline.audioUrl)}"></audio>
+          <span>两组都用 Azure Speech 标准晓晓，非模型原生语音。上方声道按钮可单听助手或麦克风。</span>
+        </div>
+        <div class="fixture-card">
+          <select class="compact-select" id="s2sSample" aria-label="S2S 实验录音">
+            ${samples.map((r, i) => `<option value="${i}">${esc(sampleLabel(r))} · 工具 ${r.evaluation.toolChecksPassed}/${r.evaluation.toolChecksTotal}</option>`).join("")}
+          </select>
+          <audio controls preload="none" aria-label="S2S 实验"></audio>
+          <span>点击轮次，从闭音或抢话前 2 秒试听：</span>
+          <div id="s2sTurns"></div>
+          <span id="s2sCue"></span>
+        </div>
+      </div>
+      <details class="detail-fold">
+        <summary>查看 S0 对比、测量方法与费用</summary>
+        <div class="table-wrap"><table>
+          <thead><tr><th>配置</th><th>中位数 (ms)</th><th>有效 / 计划</th><th>&lt; 1500 ms</th></tr></thead>
+          <tbody>${comparison.map(([label, s]) => `<tr><td>${label}</td><td>${s.medianMs}</td><td>${s.measured}/${s.planned}</td><td>${s.under1500}/${s.planned}</td></tr>`).join("")}</tbody>
+        </table></div>
+        <p>用原始录音的 10 ms 能量窗测主讲人闭音到左声道首个可听语音帧，不是收到首包。复测用 GPT Realtime 1.5、多语种 VAD、130 ms 静音、不启用 Decision EOU。判停快了 395 ms，但有 6 轮等工具返回才开口。</p>
+        <p>S8、S9、S10 各试 1 场。S9 导航目的地出错；S10 在句中停顿时抢话，计划打断时已无播放，无法评价止音速度。</p>
+        <p>另测 ${rows.length} 场（含失败），估算 $${costs.totalUsd.toFixed(4)}，加权 $${costs.weightedUsdPerMin.toFixed(5)}/分钟，不并入历史样本。
+        <a href="./results/s2s/turns.csv" download>逐轮 CSV</a> · <a href="./results/s2s/summary.json">实验 JSON</a> ·
+        <a href="${esc(DATA.repoUrl)}#s2s" target="_blank" rel="noopener">实验说明</a></p>
+      </details>`;
+    const select = document.getElementById("s2sSample");
+    const audio = select.nextElementSibling;
+    const cue = document.getElementById("s2sCue");
+    const showSample = () => {
+      const sample = samples[select.selectedIndex];
+      audio.pause();
+      audio.src = sample.audioUrl;
+      cue.textContent = "";
+      const buttons = sample.turns.map(t => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = `T${t.turnIndex} · ${t.reason === "premature" ? "抢话" : msFmt(t.s2sMs)}`;
+        btn.disabled = t.onset == null || t.userEndMs == null;
+        btn.addEventListener("click", async () => {
+          audio.currentTime = Math.max(0, Math.min(t.onset, t.userEndMs) / 1000 - 2);
+          cue.textContent = t.reason === "premature" ? `提前 ${t.userEndMs - t.onset} ms 开口` :
+            `首声 ${t.s2sMs} ms` + (t.toolFollowupMs == null ? "" : ` · 工具后续语音 ${t.toolFollowupMs} ms`);
+          try {
+            await audio.play();
+          } catch (err) {
+            if (err.name !== "AbortError") cue.textContent = `播放失败：${err.message}`;
+          }
+        });
+        return btn;
+      });
+      document.getElementById("s2sTurns").replaceChildren(...buttons);
+    };
+    select.addEventListener("change", showSample);
+    select.value = String(samples.findIndex(r => r.runId === "s2s_confirm_clean" && r.repeat === 2));
+    showSample();
+    wireAudioElements(app, true);
+  } catch (err) {
+    app.textContent = `S2S 实验加载失败（${err.message}）。下方历史对比仍可使用。`;
+  }
+}
+
 function syncToolbarUI() {
   document.querySelectorAll("#scopeSeg button").forEach((b) => b.classList.toggle("active", b.dataset.scope === state.scope));
   document.querySelectorAll("#cfgSeg button").forEach((b) => b.classList.toggle("active", b.dataset.cfg === state.cfgPreset));
@@ -1563,6 +1674,7 @@ function applyHashParams() {
   if (!raw) return;
 
   const foldMap = {
+    foldS2s: "foldS2s",
     foldNotes: "foldNotes",
     foldScorecards: "foldScorecards",
     foldJson: "foldJson",
@@ -1572,6 +1684,7 @@ function applyHashParams() {
     const foldEl = document.getElementById(foldMap[raw]);
     if (foldEl) {
       foldEl.open = true;
+      foldEl.style.scrollMarginTop = `${document.querySelector(".toolbar-wrap").offsetHeight + 8}px`;
       requestAnimationFrame(() => foldEl.scrollIntoView({ behavior: "smooth", block: "start" }));
     }
     return;
@@ -1619,6 +1732,7 @@ function applyHashParams() {
       if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
     });
   }
+  return true;
 }
 
 function bindEvents() {
@@ -1657,6 +1771,9 @@ function bindEvents() {
   });
 
   document.getElementById("fixtureKindSelect").addEventListener("change", renderFixtures);
+  document.querySelector('a[href="#foldS2s"]').addEventListener("click", () => {
+    document.getElementById("foldS2s").open = true;
+  });
   window.addEventListener("hashchange", applyHashParams);
 }
 
@@ -1670,12 +1787,11 @@ async function init() {
     renderScorecardsAndJson();
     renderFixtures();
     bindEvents();
-    if (window.location.hash) {
-      applyHashParams();
-    } else {
+    if (!applyHashParams()) {
       syncToolbarUI();
       renderScenarios();
     }
+    loadS2s();
   } catch (err) {
     document.getElementById("scenariosApp").innerHTML = `
       <div class="empty-banner">

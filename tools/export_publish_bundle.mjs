@@ -8,6 +8,7 @@
  * 3. Writes sanitized `docs/pns_benchmark_report.md` with working relative links to `../audio/runs/*.mp3`
  *    and `../results/<runId>/...`.
  * 4. Writes `player-data.json`, `.nojekyll`, and `docs/listening_review.html` (redirect to `../index.html`).
+ * With --s2s, export only the separate latency study and selected listening samples.
  */
 
 import { spawn } from "node:child_process";
@@ -215,7 +216,81 @@ function aggregateRuns(configId, label, runs) {
   };
 }
 
+async function exportS2s() {
+  // Publish only this study, not every local experiment or raw Azure session.
+  const phases = {
+    smoke: ["smoke_300"],
+    screening: [
+      "screen_full300", "screen_mini300", "flash_fast180", "full_fast180", "15_fast220",
+      "41_fast220", "15_noeou130", "21_race180", "15_brief100", "15_brief_noeou100",
+      "15_noeou100", "mini_noeou100", "41_interim130",
+    ],
+    confirmation: ["confirm_clean", "confirm_stress"],
+  };
+  const read = (id) => JSON.parse(fs.readFileSync(path.join(ROOT, "runs", id, "s2s.json"), "utf8"));
+  const reference = read("full_matrix_v1").summary.filter(({ group }) =>
+    / C[05]_\w+ S(0|8|9|10)_/.test(group));
+  const trials = [];
+  const rows = [];
+  const audio = [];
+  const out = path.join(ROOT, "results", "s2s");
+  const audioDir = path.join(ROOT, "audio", "s2s");
+  for (const [phase, ids] of Object.entries(phases)) {
+    for (const id of ids) {
+      const runId = `s2s_${id}`;
+      const report = read(runId);
+      if (report.runId !== runId || report.missingJobs.length || report.rows.length !== (phase === "confirmation" ? 3 : 1)) {
+        throw new Error(`Incomplete S2S study: ${runId}`);
+      }
+      trials.push({ runId, phase, summary: report.summary });
+      for (const row of report.rows) {
+        if (!row.echoPassed || row.voiceType !== "azure-standard" ||
+            row.voice !== "zh-CN-XiaoxiaoMultilingualNeural" || row.chunkMs !== 20) {
+          throw new Error(`Unexpected S2S session settings: ${runId}`);
+        }
+        if (phase === "confirmation" || id === "15_noeou130" || id === "41_interim130") {
+          const folder = `${row.config}__${row.scenario}__r${row.repeat}`;
+          const file = `${id}_${row.scenario.split("_")[0]}_r${row.repeat}.mp3`;
+          audio.push({ wav: path.join(ROOT, "runs", runId, folder, "recording_stereo.wav"), file });
+          row.audioUrl = `./audio/s2s/${file}`;
+        }
+        rows.push({ runId, phase, ...row });
+      }
+    }
+  }
+  const sum = (value) => rows.reduce((n, r) => n + value(r), 0);
+  const totalUsd = sum((r) => r.cost.totalUsd);
+  const minutes = sum((r) => r.durationMs) / 60000;
+  const perMin = rows.map((r) => r.cost.usdPerMin);
+  const categories = ["textInput", "cachedTextInput", "audioInput", "cachedAudioInput", "textOutput", "audioOutput"];
+  const costs = {
+    totalUsd, minutes, weightedUsdPerMin: totalUsd / minutes,
+    medianUsdPerMin: computeMedian(perMin), minUsdPerMin: Math.min(...perMin), maxUsdPerMin: Math.max(...perMin),
+    meters: categories.map((key) => ({
+      key, tokens: sum((r) => r.usage[key]), usd: sum((r) => r.cost[`${key}Usd`]),
+    })),
+  };
+  const fields = ["phase", "runId", "model", "config", "scenario", "repeat", "status", "turnIndex",
+    "userEndMs", "onset", "s2sMs", "reason", "endToStopMs", "stopToPacketMs", "packetToSpeechMs",
+    "fixtureEndToPacketMs", "beforeToolFollowup", "toolFollowupMs", "toolChecksPassed", "toolChecksTotal",
+    "earlyTools", "repeatedTools", "malformedTools", "bargeInDuringPlayback", "bargeInDetectionMs", "bargeInStopMs"];
+  const csv = [fields.join(",")];
+  for (const row of rows) {
+    for (const turn of row.turns) {
+      const record = { ...row, ...turn };
+      csv.push(fields.map((field) => csvEscape(record[field])).join(","));
+    }
+  }
+  fs.mkdirSync(audioDir, { recursive: true });
+  await runPool(audio, CONCURRENCY, ({ wav, file }) => transcodeWavToMp3(wav, path.join(audioDir, file)));
+  fs.mkdirSync(out, { recursive: true });
+  fs.writeFileSync(path.join(out, "summary.json"), JSON.stringify({ reference, trials, costs, rows }, null, 2) + "\n");
+  fs.writeFileSync(path.join(out, "turns.csv"), "\uFEFF" + csv.join("\r\n") + "\r\n");
+  console.log(`Exported ${rows.length} experiments, ${csv.length - 1} turns, ${audio.length} stereo samples.`);
+}
+
 async function main() {
+  if (args.includes("--s2s")) return exportS2s();
   if (!fs.existsSync(RUN_DIR)) {
     throw new Error(`Run directory not found: ${RUN_DIR}`);
   }

@@ -1,3 +1,4 @@
+import { parseToolArguments } from "./mock-tools.js";
 import type {
   EvaluationSummary,
   ExpectedToolCheck,
@@ -221,13 +222,8 @@ export function evaluateToolChecks(
     }
 
     const okCall = matching.find((tc) => {
-      let parsed: Record<string, unknown> = {};
-      try {
-        const obj = JSON.parse(tc.argumentsJson);
-        if (obj && typeof obj === "object") parsed = obj as Record<string, unknown>;
-      } catch {
-        // fall back to raw string matching
-      }
+      const parsed = parseToolArguments(tc.argumentsJson);
+      if (!parsed) return false;
       const normAllArgs = normalizeChineseForEval(tc.argumentsJson);
       const rawAllLower = tc.argumentsJson.toLowerCase();
 

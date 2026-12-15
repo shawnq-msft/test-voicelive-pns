@@ -188,21 +188,23 @@ export const PERSONA_TOOLS: Record<PersonaId, RawToolDef[]> = {
   ],
 };
 
+export function parseToolArguments(rawArgs: string): Record<string, unknown> | null {
+  try {
+    const obj = JSON.parse(rawArgs);
+    return obj && typeof obj === "object" && !Array.isArray(obj) ? obj : null;
+  } catch (err) {
+    if (err instanceof SyntaxError) return null;
+    throw err;
+  }
+}
+
 export function executeDeterministicMockTool(
   name: string,
   rawArgs: string,
 ): { parsed: Record<string, unknown> | null; result: Record<string, unknown> } {
-  let parsed: Record<string, unknown> | null = null;
-  try {
-    const obj = JSON.parse(rawArgs || "{}");
-    if (obj && typeof obj === "object" && !Array.isArray(obj)) {
-      parsed = obj as Record<string, unknown>;
-    }
-  } catch {
-    parsed = null;
-  }
-
-  const args = parsed ?? {};
+  const parsed = parseToolArguments(rawArgs);
+  if (!parsed) return { parsed, result: { ok: false, error_code: "INVALID_TOOL_ARGUMENTS" } };
+  const args = parsed;
 
   switch (name) {
     case "query_booth_product":

@@ -251,7 +251,7 @@ function render() {
         + '<span>底噪SNR: ' + t.ambientSnrAtStartDb + '→' + t.ambientSnrAtEndDb + ' dB</span>'
         + (t.measuredEffectiveSnrDb !== null ? '<span>实测有效SNR: ' + t.measuredEffectiveSnrDb + ' dB</span>' : '')
         + '<span>CER: ' + pct(t.normalizedCer) + '</span>'
-        + (t.firstAiAudioLatencyMs !== null ? '<span>首音: ' + t.firstAiAudioLatencyMs + 'ms</span>' : '')
+        + (t.firstAiAudioLatencyMs !== null ? '<span>回复首包: ' + t.firstAiAudioLatencyMs + 'ms</span>' : '')
         + (t.eouPrematureCutIn ? '<span class="leak">⚠ EOU 过早抢话</span>' : '')
         + (t.isTrueBargeIn ? '<span>真打断: ' + (t.trueBargeInSucceeded ? '✅ ' + t.bargeInStopLatencyMs + 'ms' : '❌ 失败') + '</span>' : '')
         + '</div>'

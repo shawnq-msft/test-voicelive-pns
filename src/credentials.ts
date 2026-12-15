@@ -11,6 +11,7 @@ export interface VoiceLiveCandidate {
   sourceLabel: string;
   authMode: "api-key" | "entra-id";
   apiKey?: string;
+  subscription?: string;
   defaultApiVersions: string[];
   defaultModels: string[];
 }
@@ -125,6 +126,7 @@ export function discoverVoiceLiveCandidates(workspaceRoot: string): VoiceLiveCan
       region,
       sourceLabel: "AzureCliCredential",
       authMode: "entra-id",
+      subscription: process.env.VOICELIVE_SUBSCRIPTION || localEnv.VOICELIVE_SUBSCRIPTION || undefined,
       defaultApiVersions,
       defaultModels,
     });
@@ -176,7 +178,7 @@ export async function buildVoiceLiveAuthHeaders(
       "x-ms-useragent": "test-voicelive-pns/1.0.0",
     };
   }
-  const cred = new AzureCliCredential();
+  const cred = new AzureCliCredential({ subscription: candidate.subscription });
   let token: string | null = null;
   for (const scope of ["https://ai.azure.com/.default", "https://cognitiveservices.azure.com/.default"]) {
     try {

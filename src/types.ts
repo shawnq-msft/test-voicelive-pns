@@ -6,7 +6,9 @@ export type ConfigId =
   | "C2_headset_mas_svad"
   | "C3_pns_rawec_full"
   | "C4_pns_mas_plain_svad"
-  | "C5_recommended";
+  | "C5_recommended"
+  | `C5_s2s_${number}`
+  | `C5_s2s_fast_${"" | "brief_" | "interim_"}${"" | "noeou_"}${number}`;
 
 export type ScenarioCategory =
   | "0_clean_baseline"
@@ -35,6 +37,15 @@ export interface BenchmarkConfigSpec {
     input_audio_noise_reduction: Record<string, unknown> | null;
     input_audio_transcription: Record<string, unknown> | null;
     input_audio_echo_cancellation?: Record<string, unknown> | null;
+    voice?: { type: "azure-standard"; name: string; locale: string; rate: string };
+    interim_response?: {
+      type: "llm_interim_response";
+      triggers: string[];
+      latency_threshold_ms: number;
+      model: string;
+      instructions: string;
+      max_completion_tokens: number;
+    };
   };
   /** Required key paths to assert on echoed `session.updated` */
   requiredEchoChecks: EchoCheck[];
@@ -356,6 +367,7 @@ export interface RunResult {
   apiVersion: string;
   model: string;
   voiceName: string;
+  micChunkMs?: number;
   sessionId: string | null;
   status: "pass" | "partial" | "fail_eval" | "infra_error";
   infraError?: string;

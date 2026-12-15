@@ -1,5 +1,29 @@
 import type { CostBreakdown, ModelRateCard, UsageAccumulator } from "./types.js";
 
+/** Voice Live S2S input + Azure Speech Standard output. Leave legacy matrix estimates unchanged. */
+export function s2sRateCard(model: string): ModelRateCard {
+  if (model === "microsoft-realtime-flash-1") {
+    return {
+      model, textInputPer1M: 0.11, cachedTextInputPer1M: 0.04,
+      audioInputPer1M: 4, cachedAudioInputPer1M: 0.04,
+      textOutputPer1M: 0.44, audioOutputPer1M: 25,
+    };
+  }
+  const pro = model === "gpt-realtime-2.1" || model === "gpt-realtime-1.5";
+  if (!pro && model !== "gpt-realtime-2.1-mini" && model !== "gpt-realtime-mini" && model !== "gpt-4.1-mini") {
+    throw new Error(`No S2S benchmark rate card for ${model}`);
+  }
+  return {
+    model,
+    textInputPer1M: pro ? 4 : 0.66,
+    cachedTextInputPer1M: pro ? 0.4 : 0.10,
+    audioInputPer1M: pro ? 32 : model === "gpt-4.1-mini" ? 15 : 11,
+    cachedAudioInputPer1M: pro ? 0.4 : 0.33,
+    textOutputPer1M: model === "gpt-realtime-2.1" ? 24 : pro ? 16 : 2.64,
+    audioOutputPer1M: pro ? 31 : 26,
+  };
+}
+
 /**
  * Public Azure Voice Live / Realtime API list-price rate cards (USD per 1M tokens).
  * Reference baseline aligned with Azure Foundry Voice Live pricing documentation.
@@ -63,6 +87,7 @@ export const MODEL_RATE_CARDS: Record<string, ModelRateCard> = {
 
 export function resolveRateCard(model: string): ModelRateCard {
   const lower = model.toLowerCase();
+  if (lower.startsWith("gpt-realtime-2.1-mini")) return s2sRateCard("gpt-realtime-2.1-mini");
   const exact = MODEL_RATE_CARDS[lower];
   if (exact) return exact;
   for (const [key, card] of Object.entries(MODEL_RATE_CARDS)) {
@@ -127,8 +152,8 @@ export function computeCostBreakdown(
   model: string,
   usage: UsageAccumulator,
   durationMs: number,
+  rate = resolveRateCard(model),
 ): CostBreakdown {
-  const rate = resolveRateCard(model);
   const textInputUsd = (usage.textInput / 1_000_000) * rate.textInputPer1M;
   const cachedTextInputUsd = (usage.cachedTextInput / 1_000_000) * rate.cachedTextInputPer1M;
   const audioInputUsd = (usage.audioInput / 1_000_000) * rate.audioInputPer1M;

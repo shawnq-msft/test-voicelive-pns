@@ -11,6 +11,19 @@ export const CHUNK_MS = 100;
 export const CHUNK_SAMPLES = SAMPLES_PER_MS * CHUNK_MS; // 2400
 export const CHUNK_BYTES = CHUNK_SAMPLES * BYTES_PER_SAMPLE; // 4800
 
+/** Drop only near-silent frames already received in the first TTS packet, retaining 10 ms of lead-in. */
+export function trimTtsLeadIn(pcm: Buffer): Buffer {
+  const frame = 10 * BYTES_PER_MS;
+  let silentBytes = 0;
+  while (silentBytes + frame <= Math.min(pcm.length, 130 * BYTES_PER_MS)) {
+    let energy = 0;
+    for (let i = silentBytes; i < silentBytes + frame; i += 2) energy += pcm.readInt16LE(i) ** 2;
+    if (energy >= (frame / 2) * 30 ** 2) break;
+    silentBytes += frame;
+  }
+  return pcm.subarray(Math.max(0, silentBytes - frame));
+}
+
 export function loadFixtureManifest(manifestPath: string): FixtureManifest {
   return JSON.parse(fs.readFileSync(manifestPath, "utf-8")) as FixtureManifest;
 }
@@ -86,7 +99,7 @@ export interface MixerChunkResult {
 
 /**
  * Continuous 24kHz real-time microphone mixer.
- * Produces an unbroken stream of 100ms PCM16 chunks combining:
+ * Produces an unbroken stream of PCM16 chunks combining:
  * - Looping continuous ambient bed with smooth dB-linear SNR ramps (e.g., quiet start -> open car window)
  * - Active primary speaker turn track (at reference 0 dB gain = 1.0)
  * - Concurrent event-driven overlays (bystander, primary backchannel, non-human transients) at exact calibrated SNR
@@ -168,11 +181,15 @@ export class ContinuousAcousticMixer {
     return this.currentAmbientSnrDb;
   }
 
-  /** Renders the next 100ms chunk (2400 samples = 4800 bytes) of mixed mic audio. */
   nextChunk100ms(): MixerChunkResult {
+    return this.nextChunk(CHUNK_MS);
+  }
+
+  nextChunk(durationMs: 20 | 100): MixerChunkResult {
     const startSample = this.totalSamplesEmitted;
     const timelineStartMs = Math.round(startSample / SAMPLES_PER_MS);
-    const buf = Buffer.allocUnsafe(CHUNK_BYTES);
+    const samples = durationMs * SAMPLES_PER_MS;
+    const buf = Buffer.allocUnsafe(samples * BYTES_PER_SAMPLE);
 
     let primaryEnergySumSq = 0;
     let primarySampleCount = 0;
@@ -182,7 +199,7 @@ export class ContinuousAcousticMixer {
 
     const ambLen = this.ambientSamples.length;
 
-    for (let i = 0; i < CHUNK_SAMPLES; i++) {
+    for (let i = 0; i < samples; i++) {
       const globalIdx = startSample + i;
       const ambSnr = this.sampleAmbientSnrDb(globalIdx);
       const ambGain = snrDbToLinearGain(ambSnr);
@@ -228,7 +245,7 @@ export class ContinuousAcousticMixer {
       return true;
     });
 
-    this.totalSamplesEmitted += CHUNK_SAMPLES;
+    this.totalSamplesEmitted += samples;
     const timelineEndMs = Math.round(this.totalSamplesEmitted / SAMPLES_PER_MS);
     this.recordedChunks.push(buf);
 

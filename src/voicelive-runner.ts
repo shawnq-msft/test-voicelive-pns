@@ -5,8 +5,10 @@ import {
   ContinuousAcousticMixer,
   SimulatedPlaybackQueue,
   CHUNK_MS,
+  BYTES_PER_MS,
   loadWavPcm16Samples,
   runStereoOverlapQa,
+  trimTtsLeadIn,
   writeStereoWav24k,
 } from "./audio-mixer.js";
 import {
@@ -16,7 +18,7 @@ import {
 } from "./credentials.js";
 import { auditOverlaysAgainstEvents, evaluateRunResult } from "./evaluator.js";
 import { PERSONA_PROMPTS, PERSONA_TOOLS, RawToolDef, executeDeterministicMockTool } from "./mock-tools.js";
-import { accumulateUsageFromRaw, computeCostBreakdown, emptyUsage } from "./pricing.js";
+import { accumulateUsageFromRaw, computeCostBreakdown, emptyUsage, s2sRateCard } from "./pricing.js";
 import type {
   EchoCheck,
   EchoValidationResult,
@@ -32,6 +34,89 @@ import type {
 } from "./types.js";
 
 export const DEFAULT_AGENT_VOICE = "zh-CN-XiaoxiaoMultilingualNeural";
+
+export function s2sConfig(
+  configs: VoiceLiveConfigDef[], model: string, silenceMs: number,
+  { fast, noEou, brief, interim }: { fast?: boolean; noEou?: boolean; brief?: boolean; interim?: boolean } = {},
+): VoiceLiveConfigDef {
+  const base = configs.find((c) => c.id === "C5_recommended");
+  if (!base) throw new Error("Missing C5_recommended");
+  if (!Number.isInteger(silenceMs) || silenceMs < 100 || silenceMs > 500) {
+    throw new Error("--silence-ms must be an integer between 100 and 500");
+  }
+  s2sRateCard(model);
+  if ((noEou || brief) && !fast) throw new Error("--no-eou and --brief require --fast");
+  if (interim && (model !== "gpt-4.1-mini" || !fast || brief)) {
+    throw new Error("--interim requires --model gpt-4.1-mini --fast without --brief");
+  }
+  const config = structuredClone(base);
+  const variant = brief ? "brief_" : interim ? "interim_" : "";
+  config.id = fast
+    ? `C5_s2s_fast_${variant}${noEou ? "noeou_" : ""}${silenceMs}`
+    : `C5_s2s_${silenceMs}`;
+  config.label = config.shortLabel = `C5 S2S ${fast ? "fast " : ""}${variant.replace("_", " ")}${silenceMs} ms${noEou ? " (no EOU)" : ""}`;
+  config.description = config.label;
+  config.isRecommended = false;
+  config.sessionPatch.turn_detection.silence_duration_ms = silenceMs;
+  if (fast) {
+    const vadCheck = config.requiredEchoChecks.find((c) => c.path === "turn_detection.type");
+    if (!vadCheck) throw new Error("C5 missing VAD echo check");
+    config.sessionPatch.turn_detection.type = "azure_semantic_vad_multilingual";
+    vadCheck.expected = config.sessionPatch.turn_detection.type;
+  }
+  if (noEou) {
+    delete config.sessionPatch.turn_detection.end_of_utterance_detection;
+    const eou = config.requiredEchoChecks.find((c) => c.path === "turn_detection.end_of_utterance_detection.model");
+    if (!eou) throw new Error("C5 missing EOU echo check");
+    eou.expected = undefined;
+  }
+  if (brief) {
+    config.sessionPatch.voice = { type: "azure-standard", name: DEFAULT_AGENT_VOICE, locale: "zh-CN", rate: "+15%" };
+    config.requiredEchoChecks.push(
+      { path: "voice.locale", expected: "zh-CN" },
+      { path: "voice.rate", expected: "+15%" },
+    );
+  }
+  if (interim) {
+    config.sessionPatch.interim_response = {
+      type: "llm_interim_response", triggers: ["latency"], latency_threshold_ms: 0, model,
+      instructions: "用简短中文概括最先要处理的具体事项，使用动宾短语，不复述整句，不寒暄，不声称已完成。",
+      max_completion_tokens: 24,
+    };
+    for (const [field, expected] of Object.entries(config.sessionPatch.interim_response)) {
+      config.requiredEchoChecks.push({ path: `interim_response.${field}`, expected });
+    }
+  }
+  config.requiredEchoChecks.push(
+    { path: "model", expected: model },
+    { path: "voice.type", expected: "azure-standard" },
+    { path: "voice.name", expected: DEFAULT_AGENT_VOICE },
+    { path: "input_audio_format", expected: "pcm16" },
+    { path: "input_audio_sampling_rate", expected: 24000 },
+    { path: "output_audio_format", expected: "pcm16" },
+    { path: "input_audio_transcription.language", expected: "zh-CN" },
+    { path: "turn_detection.create_response", expected: true },
+    { path: "turn_detection.interrupt_response", expected: true },
+    { path: "turn_detection.silence_duration_ms", expected: silenceMs },
+    { path: "turn_detection.threshold", expected: 0.5 },
+    { path: "turn_detection.prefix_padding_ms", expected: 300 },
+  );
+  return config;
+}
+
+export function canFollowUpTool(status: string, sameTurn: boolean, speaking: boolean, newerCommit: boolean) {
+  // With automatic response creation a newer commit already has its own reply queued.
+  return status === "completed" && sameTurn && !speaking && !newerCommit;
+}
+
+export function bargeInDue(
+  turn: Pick<TurnResult, "userAudioEndOffsetMs" | "firstAiAudioLatencyMs">,
+  delayMs: number, nowMs: number, playing: boolean,
+) {
+  // A speculative reply during a pause may already have been flushed when the user finishes.
+  return playing && turn.firstAiAudioLatencyMs !== null &&
+    nowMs >= turn.userAudioEndOffsetMs + turn.firstAiAudioLatencyMs + delayMs;
+}
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, Math.max(0, ms)));
@@ -85,6 +170,13 @@ function buildFullSessionUpdatePayload(
   config: VoiceLiveConfigDef,
   voiceName: string,
 ): Record<string, unknown> {
+  if (config.sessionPatch.interim_response) {
+    instructions += "\n4. 直接调用工具，拿到结果后用简短中文回答全部问题。不要再介绍正在处理的事项。";
+  } else if (config.id.startsWith("C5_s2s_fast_brief_")) {
+    instructions += "\n4. 全程只说中文。调用工具前只用一个四至六字的动宾短语点明首项操作，立即调用工具。不要寒暄、承诺完成、估时或复述参数。多个工具只介绍一次。工具返回后直接简短回答全部问题。";
+  } else if (config.id.startsWith("C5_s2s_fast_")) {
+    instructions += "\n4. 需要调用工具时，先用一句极短的中文点明正在处理的具体事项，随即调用工具。不要寒暄、复述整句或在工具返回前声称已完成。拿到结果后直接回答。";
+  }
   const base: Record<string, unknown> = {
     model,
     modalities: ["text", "audio"],
@@ -242,6 +334,9 @@ export async function runScenarioConfig(
   options: RunScenarioOptions,
 ): Promise<RunResult> {
   const voiceName = options.voiceName ?? DEFAULT_AGENT_VOICE;
+  const optimized = config.id.startsWith("C5_s2s_");
+  const fast = config.id.startsWith("C5_s2s_fast_");
+  const chunkMs = optimized ? 20 : CHUNK_MS;
   const startedAtIso = new Date().toISOString();
   const caseDir = path.join(
     options.workspaceRoot,
@@ -256,7 +351,7 @@ export async function runScenarioConfig(
   const resultPath = path.join(caseDir, "result.json");
   const eventStream = fs.createWriteStream(eventsPath, { encoding: "utf-8" });
 
-  // Preload audio fixtures into memory so the 100ms audio pump has zero disk I/O jitter
+  // Preload audio fixtures so the audio pump has no disk I/O jitter.
   const resolveSamples = (assetId: string): Int16Array => {
     const entry = options.manifest.assets[assetId];
     if (!entry) throw new Error(`Missing fixture asset in manifest: ${assetId}`);
@@ -309,9 +404,12 @@ export async function runScenarioConfig(
 
   let activeResponseInFlight = false;
   let activeResponseHasToolCall = false;
+  let newInputDuringResponse = false;
   let pendingToolResponseCreate = false;
   let userCurrentlySpeaking = false;
   let currentResponseCreatedMs = 0;
+  let currentResponseTurn: TurnResult | null = null;
+  let currentResponseId: string | null = null;
   let currentResponseBelongsToActiveTurn = false;
   let currentResponseFirstAudioMs: number | null = null;
   let settledTurnResponsesCount = 0;
@@ -385,6 +483,9 @@ export async function runScenarioConfig(
       }
       const evtType = String(evt.type ?? "");
       const t = nowMs();
+      if (evtType.includes("interim")) {
+        logEvent("server", evtType, { turnIndex: activeTurn?.turnIndex, responseId: evt.response_id });
+      }
 
       if (evtType === "session.created") {
         sessionCreatedRaw = (evt.session ?? null) as Record<string, unknown> | null;
@@ -469,10 +570,12 @@ export async function runScenarioConfig(
 
         if (awaitingTrueBargeIn && activeTurn) {
           awaitingTrueBargeIn = false;
-          activeTurn.trueBargeInSucceeded = true;
-          activeTurn.bargeInStopLatencyMs = Math.max(0, t - activeTurn.userAudioStartOffsetMs);
+          const bargeInDetectionMs = Math.max(0, t - activeTurn.userAudioStartOffsetMs);
+          activeTurn.trueBargeInSucceeded = flushedMs > 0;
+          activeTurn.bargeInStopLatencyMs = flushedMs > 0 ? bargeInDetectionMs : null;
           logEvent("runner", "true_barge_in.detected", {
             turnIndex: activeTurn.turnIndex,
+            bargeInDetectionMs,
             bargeInStopLatencyMs: activeTurn.bargeInStopLatencyMs,
             flushedMs,
           });
@@ -500,6 +603,8 @@ export async function runScenarioConfig(
       }
 
       if (evtType === "input_audio_buffer.committed") {
+        // A newer commit queues an automatic response, even if speech_started was delivered earlier.
+        if (activeResponseInFlight) newInputDuringResponse = true;
         if (evt.item_id && activeTurn && t >= activeTurn.userAudioStartOffsetMs) {
           itemIdToTurnIndex.set(String(evt.item_id), activeTurn.turnIndex);
         }
@@ -546,10 +651,13 @@ export async function runScenarioConfig(
         lastServerActivityMs = t;
         activeResponseInFlight = true;
         activeResponseHasToolCall = false;
+        newInputDuringResponse = false;
         currentResponseCreatedMs = t;
         currentResponseFirstAudioMs = null;
         const resp = (evt.response ?? {}) as Record<string, unknown>;
         const responseId = resp.id ? String(resp.id) : null;
+        currentResponseTurn = activeTurn;
+        currentResponseId = responseId;
         responseCreatedRecords.push({ timeMs: t, responseId });
 
         // Mandatory Invariant #5: turn attribution isolation
@@ -586,18 +694,27 @@ export async function runScenarioConfig(
         if (!b64) return;
         const chunk = Buffer.from(b64, "base64");
         if (chunk.length === 0) return;
-        playbackQueue.enqueue(chunk, t);
+        if (evt.response_id && currentResponseId && evt.response_id !== currentResponseId) {
+          logEvent("runner", "audio.stale_response", { responseId: evt.response_id });
+          return;
+        }
+        const playbackStartMs = Math.max(t, playbackQueue.getPlayheadEndMs());
+        const playable = fast && currentResponseFirstAudioMs === null ? trimTtsLeadIn(chunk) : chunk;
+        playbackQueue.enqueue(playable, t);
 
         if (currentResponseFirstAudioMs === null) {
           currentResponseFirstAudioMs = t;
           logEvent("server", "response.audio.first_delta", {
+            responseId: currentResponseId,
+            playbackStartMs,
+            trimmedLeadInMs: (chunk.length - playable.length) / BYTES_PER_MS,
             turnIndex: activeTurn?.turnIndex ?? null,
-            belongsToActiveTurn: currentResponseBelongsToActiveTurn,
+            belongsToActiveTurn: currentResponseBelongsToActiveTurn && activeTurn === currentResponseTurn,
             bytes: chunk.length,
             isStreamingPrimary,
           });
 
-          if (activeTurn && currentResponseBelongsToActiveTurn) {
+          if (activeTurn && currentResponseBelongsToActiveTurn && activeTurn === currentResponseTurn) {
             // Detect user-perceived EOU premature cut-in: audible AI audio emitted while primary speaker still has post-pause speech remaining!
             if (isStreamingPrimary && activeTurn.eouPauseWindowsChecked > 0) {
               const asset = options.manifest.assets[activeTurn.primaryAssetId];
@@ -633,10 +750,10 @@ export async function runScenarioConfig(
         lastServerActivityMs = t;
         logEvent("server", "response.audio_transcript.done", {
           turnIndex: activeTurn?.turnIndex ?? null,
-          belongsToActiveTurn: currentResponseBelongsToActiveTurn,
+          belongsToActiveTurn: currentResponseBelongsToActiveTurn && activeTurn === currentResponseTurn,
           transcript,
         });
-        if (transcript && activeTurn && currentResponseBelongsToActiveTurn) {
+        if (transcript && activeTurn && currentResponseBelongsToActiveTurn && activeTurn === currentResponseTurn) {
           activeTurn.assistantTranscript = activeTurn.assistantTranscript
             ? `${activeTurn.assistantTranscript} ${transcript}`
             : transcript;
@@ -649,7 +766,7 @@ export async function runScenarioConfig(
         activeResponseHasToolCall = true;
         const callId = String(evt.call_id ?? `call_${Date.now()}`);
         const name = String(evt.name ?? "unknown_tool");
-        const argsJson = String(evt.arguments ?? "{}");
+        const argsJson = String(evt.arguments ?? "");
         const toolOut = executeDeterministicMockTool(name, argsJson);
         const outputJson = JSON.stringify(toolOut.result);
 
@@ -661,7 +778,7 @@ export async function runScenarioConfig(
           outputJson,
           offsetMs: t,
         };
-        if (activeTurn) {
+        if (activeTurn && activeTurn === currentResponseTurn) {
           activeTurn.toolCalls.push(tcRec);
         }
         logEvent("runner", "tool.executed", {
@@ -684,9 +801,9 @@ export async function runScenarioConfig(
         // Mandatory Invariant #3: defer response.create until response.done when activeResponseInFlight
         if (activeResponseInFlight) {
           pendingToolResponseCreate = true;
-        } else if (!userCurrentlySpeaking && wsConnected && !infraError) {
+        } else if (activeTurn === currentResponseTurn && !newInputDuringResponse && !userCurrentlySpeaking && wsConnected && !infraError) {
           sendJson({ type: "response.create" });
-          logEvent("client", "response.create.immediate_tool", { callId });
+          logEvent("client", "response.create.immediate_tool", { callId, turnIndex: activeTurn?.turnIndex ?? null });
         }
         return;
       }
@@ -703,6 +820,8 @@ export async function runScenarioConfig(
           responseCancelledTimes.push(t);
         }
         logEvent("server", "response.done", {
+          responseId: resp.id ?? currentResponseId,
+          playbackEndMs: playbackQueue.getPlayheadEndMs(),
           turnIndex: activeTurn?.turnIndex ?? null,
           status,
           hasToolCall: activeResponseHasToolCall,
@@ -713,7 +832,8 @@ export async function runScenarioConfig(
         // Mandatory Invariant #3: fire deferred post-tool response.create ONLY if completed & user not speaking
         if (pendingToolResponseCreate) {
           pendingToolResponseCreate = false;
-          if (status === "completed" && !userCurrentlySpeaking && wsConnected && !infraError) {
+          if (wsConnected && !infraError &&
+              canFollowUpTool(status, activeTurn === currentResponseTurn, userCurrentlySpeaking, newInputDuringResponse)) {
             sendJson({ type: "response.create" });
             logEvent("client", "response.create.after_tool_done", {
               turnIndex: activeTurn?.turnIndex ?? null,
@@ -723,11 +843,13 @@ export async function runScenarioConfig(
           logEvent("runner", "tool_followup.skipped_after_interrupt", {
             status,
             userCurrentlySpeaking,
+            newInputDuringResponse,
           });
         }
 
         if (
           activeTurn &&
+          activeTurn === currentResponseTurn &&
           currentResponseBelongsToActiveTurn &&
           !activeResponseHasToolCall &&
           !isStreamingPrimary
@@ -765,23 +887,23 @@ export async function runScenarioConfig(
     ]);
 
     if (!infraError && echoValidation.passed && wsConnected) {
-      // Per-turn SNR accumulator fed directly by the 100ms audio pump
+      // Per-turn SNR accumulator fed directly by the audio pump
       let turnPrimarySq = 0;
       let turnPrimaryN = 0;
       let turnNoiseSq = 0;
       let turnNoiseN = 0;
 
-      // Start strict 1x real-time 100ms continuous mic stream pump
+      // Schedule against the original clock, not the previous send time.
       const pumpStartWall = Date.now();
       let chunkCount = 0;
       const audioPumpPromise = (async () => {
         while (!stopAudioPump && wsConnected && !infraError) {
-          const targetWall = pumpStartWall + chunkCount * CHUNK_MS;
+          const targetWall = pumpStartWall + chunkCount * chunkMs;
           const wait = targetWall - Date.now();
           if (wait > 1) await sleep(wait);
           if (stopAudioPump || !wsConnected || infraError) break;
 
-          const res = mixer.nextChunk100ms();
+          const res = mixer.nextChunk(chunkMs);
           chunkCount += 1;
 
           if (isStreamingPrimary && res.primarySampleCount > 0) {
@@ -980,9 +1102,12 @@ export async function runScenarioConfig(
         turnNoiseSq = 0;
         turnNoiseN = 0;
         isStreamingPrimary = true;
-        awaitingTrueBargeIn = isTrueBargeIn;
+        awaitingTrueBargeIn = isTrueBargeIn && playbackQueue.isPlaying(turnStartMs);
 
-        if (isTrueBargeIn) {
+        if (isTrueBargeIn && !awaitingTrueBargeIn) {
+          logEvent("runner", "true_barge_in.missed_playback", { turnIndex: tDef.turnIndex });
+        }
+        if (awaitingTrueBargeIn) {
           expectedBargeInIntervals.push({
             startMs: turnStartMs,
             endMs: turnStartMs + 2500,
@@ -1060,9 +1185,9 @@ export async function runScenarioConfig(
         while (wsConnected && !infraError) {
           const t = nowMs();
 
-          // Fire playback overlays once AI emits its first audio delta
-          if (turnRecord.firstAiAudioOffsetMs !== null) {
-            const sinceAiFirst = t - turnRecord.firstAiAudioOffsetMs;
+          // Ignore the timestamp of speculative audio flushed during a mid-sentence pause.
+          if (turnRecord.firstAiAudioLatencyMs !== null) {
+            const sinceAiFirst = t - turnEndMs - turnRecord.firstAiAudioLatencyMs;
             for (const item of playbackOverlays) {
               if (!item.fired && sinceAiFirst >= item.ov.offsetAfterAiAudioMs) {
                 item.fired = true;
@@ -1100,7 +1225,7 @@ export async function runScenarioConfig(
             }
 
             // If next turn is a planned TRUE BARGE-IN, break right on schedule while AI is speaking!
-            if (nextBargeInDelayMs !== null && sinceAiFirst >= nextBargeInDelayMs) {
+            if (nextBargeInDelayMs !== null && bargeInDue(turnRecord, nextBargeInDelayMs, t, playbackQueue.isPlaying(t))) {
               brokeForTrueBargeIn = true;
               logEvent("runner", "true_barge_in.launching_next_turn", {
                 prevTurnIndex: tDef.turnIndex,
@@ -1120,7 +1245,7 @@ export async function runScenarioConfig(
 
           // If no response ever triggered (e.g. completely drowned out at -5 dB), exit cleanly after 8.5s
           if (
-            turnRecord.firstAiAudioOffsetMs === null &&
+            turnRecord.firstAiAudioLatencyMs === null &&
             settledTurnResponsesCount === 0 &&
             !activeResponseInFlight &&
             !pendingToolResponseCreate &&
@@ -1204,7 +1329,7 @@ export async function runScenarioConfig(
   );
 
   // Evaluate metrics & 6-category USD / USD/min pricing
-  const cost = computeCostBreakdown(options.model, usage, totalDurationMs);
+  const cost = computeCostBreakdown(options.model, usage, totalDurationMs, optimized ? s2sRateCard(options.model) : undefined);
   const { summary, status } = evaluateRunResult(
     scenario,
     turnResults,
@@ -1228,6 +1353,7 @@ export async function runScenarioConfig(
     apiVersion: options.apiVersion,
     model: options.model,
     voiceName,
+    micChunkMs: chunkMs,
     sessionId,
     status,
     infraError,
