@@ -20,7 +20,8 @@ import {
 } from "../src/evaluator.js";
 import { PERSONA_PROMPTS, executeDeterministicMockTool } from "../src/mock-tools.js";
 import { accumulateUsageFromRaw, computeCostBreakdown, emptyUsage, s2sRateCard } from "../src/pricing.js";
-import { auditBargeIn, measureTurn, summarizeS2s, writeS2sReport } from "../src/s2s.js";
+import { auditBargeIn, auditIdleWindow, measureTurn, summarizeS2s, writeS2sReport } from "../src/s2s.js";
+import { ASIDE_CASE, zhConfigs, zhScenarios, ZH_MODEL } from "../src/zh-study.js";
 import type {
   OverlayExecutionRecord,
   ScenarioDef,
@@ -30,6 +31,53 @@ import type {
 import { bargeInDue, canFollowUpTool, DEFAULT_AGENT_VOICE, s2sConfig, verifyEchoChecks } from "../src/voicelive-runner.js";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
+
+describe("Chinese VAD comparison", () => {
+  it("isolates the two C5 changes and rejects missing, changed or unexpected classifier echoes", () => {
+    const configs: VoiceLiveConfigDef[] = JSON.parse(fs.readFileSync(path.join(ROOT, "cases", "configs.json"), "utf8"));
+    const original = structuredClone(configs);
+    const arms = zhConfigs(configs);
+    const base = original.find((c) => c.id === "C5_recommended")!.sessionPatch;
+    const multi = structuredClone(base);
+    multi.turn_detection.type = "azure_semantic_vad_multilingual";
+    const idle = structuredClone(multi);
+    const branches = idle.turn_detection.speech_start_detection as Record<string, object>;
+    branches.while_assistant_not_speaking = { num_words: 0, turn_taking_classifier: { threshold: 0.5 } };
+    expect(arms.map((c) => c.sessionPatch)).toEqual([base, multi, idle]);
+    expect(configs).toEqual(original);
+    const echo = { ...idle, model: ZH_MODEL, voice: { type: "azure-standard", name: DEFAULT_AGENT_VOICE } };
+    expect(verifyEchoChecks(echo, arms[2]!.requiredEchoChecks).passed).toBe(true);
+    expect(verifyEchoChecks(echo, arms[1]!.requiredEchoChecks).passed).toBe(false);
+    expect(verifyEchoChecks({ ...echo, turn_detection: { ...idle.turn_detection, type: "azure_semantic_vad" } },
+      arms[0]!.requiredEchoChecks).passed).toBe(false);
+    const speaking = branches.while_assistant_speaking!;
+    branches.while_assistant_speaking = { num_words: 1 };
+    expect(verifyEchoChecks(echo, arms[2]!.requiredEchoChecks).passed).toBe(false);
+    branches.while_assistant_speaking = speaking;
+    for (const classifier of [undefined, null, { threshold: 0.4 }]) {
+      branches.while_assistant_not_speaking = { num_words: 0, turn_taking_classifier: classifier };
+      expect(verifyEchoChecks(echo, arms[2]!.requiredEchoChecks).passed).toBe(false);
+    }
+  });
+
+  it("reuses clean commands after matched driver and passenger asides without changing historical cases", () => {
+    const manifest = loadFixtureManifest(path.join(ROOT, "fixtures", "manifest.json"));
+    const source: ScenarioDef[] = JSON.parse(fs.readFileSync(path.join(ROOT, "cases", "scenarios.json"), "utf8"));
+    const aside = zhScenarios(source, manifest).find((s) => s.id === ASIDE_CASE)!;
+    const assets = aside.turns.slice(1).map((t) => {
+      const asset = manifest.assets[t.preTurnIdleEvent!.assetId!]!;
+      expect(loadWavPcm16Samples(path.join(ROOT, asset.wavPath)).length).toBe(asset.durationMs * 24);
+      expect(manifest.assets[t.primaryAssetId!]!.text).toBe(t.text);
+      expect(t.expectedTools?.length).toBeGreaterThan(0);
+      expect(PERSONA_PROMPTS[aside.personaId]).not.toContain(asset.text);
+      return asset;
+    });
+    expect(assets[0]!.text).toEqual(assets[1]!.text);
+    expect(assets[0]!.voice).toBe(aside.primaryVoice);
+    expect(assets[1]!.voice).not.toBe(aside.primaryVoice);
+    expect(source.find((s) => s.id === "S0_clean_baseline")!.turns.some((t) => t.preTurnIdleEvent)).toBe(false);
+  });
+});
 
 describe("Audible S2S", () => {
   const turn = { turnIndex: 1, userAudioStartOffsetMs: 100, userAudioEndOffsetMs: 300 };
@@ -47,6 +95,40 @@ describe("Audible S2S", () => {
     }
     return stereo;
   }
+
+  it("counts delayed idle replies separately from commits, silent responses and the next command", () => {
+    const overlay = { overlayId: "aside", actualStartMs: 100, actualEndMs: 400, wasAgentSpeaking: false };
+    const next = { turnIndex: 2, userAudioStartOffsetMs: 1800, toolChecksPassed: 0, toolChecksTotal: 1, keywordRecall: 0 };
+    const events = [
+      { type: "input_audio_buffer.committed", timelineMs: 350, itemId: "name" },
+      { type: "conversation.item.input_audio_transcription.completed", timelineMs: 360, itemId: "name", transcript: "小李。" },
+      { type: "conversation.item.input_audio_transcription.completed", timelineMs: 370, itemId: "old", transcript: "上一轮" },
+      { type: "response.created", timelineMs: 1500, responseId: "idle" },
+      { type: "response.audio.first_delta", timelineMs: 1550, responseId: "idle" },
+      { type: "input_audio_buffer.speech_started", timelineMs: 1800 },
+      { type: "tool.executed", timelineMs: 1900 },
+    ];
+    expect(auditIdleWindow(overlay, next, events, recording(1800))).toMatchObject({
+      started: false, committed: true, transcriptCount: 1, separateAddressee: true, created: true,
+      firstPacketMs: 1550, firstAudibleMs: null, toolCalls: 0, nextToolsPassed: 0,
+    });
+    expect(auditIdleWindow(overlay, next, events, recording(1600))).toMatchObject({ validIdle: true, firstAudibleMs: 1600 });
+    expect(auditIdleWindow(overlay, next, events, recording(200)).validIdle).toBe(false);
+    expect(auditIdleWindow(overlay, next, [
+      { type: "tool.executed", timelineMs: 600, turnIndex: 0 }, { type: "tool.executed", timelineMs: 600, turnIndex: 1 },
+    ], recording())).toMatchObject({ toolCalls: 1, created: false, firstAudibleMs: null, nextToolsPassed: 0 });
+  });
+
+  it("does not attribute continuing crowd speech or a late commit to a new idle probe", () => {
+    const overlay = { overlayId: "crowd", actualStartMs: 100, actualEndMs: 400, wasAgentSpeaking: false };
+    const next = { turnIndex: 2, userAudioStartOffsetMs: 1800, toolChecksPassed: 1, toolChecksTotal: 1, keywordRecall: 1 };
+    const start = { type: "input_audio_buffer.speech_started", timelineMs: 20, itemId: "prior", turnIndex: 1 };
+    const stop = { ...start, type: "input_audio_buffer.speech_stopped", timelineMs: 90 };
+    const commit = { type: "input_audio_buffer.committed", timelineMs: 100, itemId: "prior" };
+    expect(auditIdleWindow(overlay, next, [start], recording()).validIdle).toBe(false);
+    expect(auditIdleWindow(overlay, next, [start, stop, commit], recording()).validIdle).toBe(false);
+    expect(auditIdleWindow(overlay, next, [start, stop, { ...commit, itemId: "fresh" }], recording()).validIdle).toBe(true);
+  });
 
   it("uses isolated speech end and actual queued playback, not a loud mic, trailing silence or earlier audio", () => {
     const events = [stop(400), ...audio(600, 800),

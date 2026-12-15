@@ -9,6 +9,7 @@ import { generateBenchmarkReports, loadRunResultsFromDir } from "./report.js";
 import { writeS2sReport } from "./s2s.js";
 import type { ProbeConfigOutcome, RunResult, ScenarioDef, VoiceLiveCandidate, VoiceLiveConfigDef } from "./types.js";
 import { DEFAULT_AGENT_VOICE, probeSingleConfig, runScenarioConfig, s2sConfig } from "./voicelive-runner.js";
+import { ASIDE_CASE, ZH_API, ZH_MODEL, zhConfigs, zhScenarios } from "./zh-study.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WORKSPACE_ROOT = path.resolve(__dirname, "..");
@@ -161,17 +162,20 @@ async function cmdProbe(args: string[]): Promise<void> {
   }
 }
 
-async function cmdRun(args: string[], s2s = false): Promise<void> {
+async function cmdRun(args: string[], mode: "run" | "s2s" | "zh" = "run"): Promise<void> {
+  const s2s = mode === "s2s";
+  const zh = mode === "zh";
+  const smoke = zh && args.includes("--smoke");
   const configs = loadConfigs();
-  const scenarios = loadScenarios();
   const manifest = loadFixtureManifest(path.join(WORKSPACE_ROOT, "fixtures", "manifest.json"));
+  const scenarios = zh ? zhScenarios(loadScenarios(), manifest) : loadScenarios();
 
   const runId = getArg(args, "--run-id") ?? `pns_${new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19)}`;
   const cfgFilter = getCsvArg(args, "--configs");
   const scFilter = getCsvArg(args, "--scenarios") ?? (s2s ? ["S0_clean_baseline"] : undefined);
   const requestedRepeats = Number(getArg(args, "--repeats") ?? 1);
   const requestedConcurrency = Number(getArg(args, "--concurrency") ?? 2);
-  const repeats = Math.max(1, requestedRepeats || 1);
+  const repeats = zh && !smoke ? 3 : Math.max(1, requestedRepeats || 1);
   const concurrency = Math.max(1, Math.min(4, requestedConcurrency || 2));
   const voiceName = getArg(args, "--voice") ?? DEFAULT_AGENT_VOICE;
   const skipExisting = args.includes("--resume");
@@ -182,7 +186,15 @@ async function cmdRun(args: string[], s2s = false): Promise<void> {
   let apiVersion = getArg(args, "--api-version");
   let model = getArg(args, "--model");
 
-  if (s2s) {
+  if (zh) {
+    if (cfgFilter || scFilter || skipExisting || voiceName !== DEFAULT_AGENT_VOICE ||
+        getArg(args, "--repeats") || model || apiVersion || !/^[\w-]+$/.test(runId) ||
+        !Number.isInteger(requestedConcurrency) || requestedConcurrency < 1 || requestedConcurrency > 3) {
+      throw new Error("zh requires a fresh run ID, fixed study settings and concurrency 1-3");
+    }
+    apiVersion = ZH_API;
+    model = ZH_MODEL;
+  } else if (s2s) {
     if (cfgFilter || skipExisting || voiceName !== DEFAULT_AGENT_VOICE) {
       throw new Error("s2s uses a new run, a derived C5 config and Azure-standard Xiaoxiao only.");
     }
@@ -204,7 +216,7 @@ async function cmdRun(args: string[], s2s = false): Promise<void> {
     }
   }
 
-  const candidates = discoverVoiceLiveCandidates(WORKSPACE_ROOT);
+  const candidates = discoverVoiceLiveCandidates(WORKSPACE_ROOT).filter((c) => !zh || c.authMode === "entra-id");
   const candidate: VoiceLiveCandidate | undefined = candidateName
     ? candidates.find((c) => c.id === candidateName || c.resourceName === candidateName)
     : candidates[0];
@@ -215,7 +227,9 @@ async function cmdRun(args: string[], s2s = false): Promise<void> {
   model = model ?? candidate.defaultModels[0] ?? "gpt-4o-realtime-preview";
   model = model ?? candidate.defaultModels[0];
 
-  const selectedConfigs = s2s
+  const selectedConfigs = zh
+    ? zhConfigs(configs).filter((c) => !smoke || c.id === "C5_zh_idle")
+    : s2s
     ? [s2sConfig(configs, model, Number(getArg(args, "--silence-ms") ?? 300), {
         fast: args.includes("--fast"), noEou: args.includes("--no-eou"), brief: args.includes("--brief"),
         interim: args.includes("--interim"),
@@ -223,7 +237,7 @@ async function cmdRun(args: string[], s2s = false): Promise<void> {
     : cfgFilter
     ? configs.filter((c) => cfgFilter.includes(c.id))
     : configs;
-  const selectedScenarios = scFilter
+  const selectedScenarios = smoke ? scenarios.filter((s) => s.id === ASIDE_CASE) : scFilter
     ? scenarios.filter((s) => scFilter.includes(s.id))
     : scenarios;
 
@@ -239,6 +253,7 @@ async function cmdRun(args: string[], s2s = false): Promise<void> {
   const jobs: Job[] = [];
   for (let r = 1; r <= repeats; r++) {
     for (const sc of selectedScenarios) {
+      if (zh && r > 1 && sc.id !== ASIDE_CASE && !sc.id.startsWith("S9_")) continue;
       for (const cfg of selectedConfigs) {
         if (skipExisting) {
           const existing = path.join(
@@ -255,7 +270,7 @@ async function cmdRun(args: string[], s2s = false): Promise<void> {
     }
   }
 
-  if (s2s) {
+  if (s2s || zh) {
     const runDir = path.join(WORKSPACE_ROOT, "runs", runId);
     fs.mkdirSync(path.dirname(runDir), { recursive: true });
     fs.mkdirSync(runDir);
@@ -332,7 +347,7 @@ async function cmdRun(args: string[], s2s = false): Promise<void> {
 
   // Generate reports & interactive HTML player from all results in this runId directory
   const allResults = loadRunResultsFromDir(path.join(WORKSPACE_ROOT, "runs", runId));
-  if (s2s) {
+  if (s2s || zh) {
     writeS2sReport(WORKSPACE_ROOT, runId, allResults, scenarios, manifest);
     if (allResults.length !== jobs.length || allResults.some((r) => r.status === "infra_error")) process.exitCode = 1;
     return;
@@ -510,13 +525,15 @@ async function main(): Promise<void> {
   const [cmd, ...args] = process.argv.slice(2);
   if (cmd === "probe") {
     await cmdProbe(args);
-  } else if (cmd === "s2s") {
-    await cmdRun(args, true);
-  } else if (cmd === "s2s-report") {
+  } else if (cmd === "s2s" || cmd === "zh") {
+    await cmdRun(args, cmd);
+  } else if (cmd === "s2s-report" || cmd === "zh-report") {
     const id = getArg(args, "--run-id");
-    if (!id || !/^[\w-]+$/.test(id)) throw new Error("s2s-report requires --run-id");
+    if (!id || !/^[\w-]+$/.test(id)) throw new Error(`${cmd} requires --run-id`);
     const runs = loadRunResultsFromDir(path.join(WORKSPACE_ROOT, "runs", id));
-    writeS2sReport(WORKSPACE_ROOT, id, runs, loadScenarios(), loadFixtureManifest(path.join(WORKSPACE_ROOT, "fixtures", "manifest.json")));
+    const manifest = loadFixtureManifest(path.join(WORKSPACE_ROOT, "fixtures", "manifest.json"));
+    const scenarios = cmd === "zh-report" ? zhScenarios(loadScenarios(), manifest) : loadScenarios();
+    writeS2sReport(WORKSPACE_ROOT, id, runs, scenarios, manifest);
   } else if (cmd === "run") {
     await cmdRun(args);
   } else if (cmd === "report" || cmd === "build-html") {
@@ -526,7 +543,7 @@ async function main(): Promise<void> {
   } else if (cmd === "qa") {
     await cmdQa(args);
   } else {
-    console.log("Usage: tsx src/cli.ts <probe|run|s2s|s2s-report|report|build-html|reeval|qa> [options]");
+    console.log("Usage: tsx src/cli.ts <probe|run|zh|zh-report|s2s|s2s-report|report|build-html|reeval|qa> [options]");
     process.exitCode = 1;
   }
 }

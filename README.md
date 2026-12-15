@@ -6,6 +6,75 @@
 [![Full Chinese Report](https://img.shields.io/badge/Report-%E5%AE%8C%E6%95%B4%E4%B8%AD%E6%96%87%E6%B5%8B%E8%AF%84%E6%8A%A5%E5%91%8A-16a34a?style=for-the-badge)](./docs/pns_benchmark_report.md)
 [![Results CSV](https://img.shields.io/badge/Data-102%20Runs%20CSV%20%2F%20JSON-6366f1?style=for-the-badge)](./results/full_matrix_v1/results.csv)
 
+## ZH VAD
+
+**中文复测：两项改动都没能阻止助手接话。** 主驾和乘客分别问同伴“小李”背包是不是他的，助手在 **18/18** 次侧聊中都开口了；开窗风噪下，乘客聊晚饭时助手也接话 **9/9** 次。三组在这两项上没有差异。侧聊之后，主驾真正发给助手的 **18/18** 条指令均得到处理。
+
+[定位试听](https://shawnq-msft.github.io/test-voicelive-pns/#foldZh) · [12 场双声道录音](./audio/zh/) · [39 个空闲窗口 CSV](./results/zh/idle.csv) · [逐场、逐轮结果 JSON](./results/zh/summary.json) · [配置与用例](./src/zh-study.ts)
+
+| 36 场独立复测，每组 12 场 | 本轮 C5 对照 | 仅换多语种 VAD | 多语种 + 静默分类器 |
+|---|---:|---:|---:|
+| S11 主驾对小李说话，助手接话 ↓ | 3/3 | 3/3 | 3/3 |
+| S11 乘客对小李说话，助手接话 ↓ | 3/3 | 3/3 | 3/3 |
+| S11 侧聊后主指令保留 ↑ | 6/6 | 6/6 | 6/6 |
+| S9 风噪中乘客闲聊，助手接话 ↓ | 3/3 | 3/3 | 3/3 |
+| S9 随后主指令保留 ↑ | 3/3 | 3/3 | 2/3 |
+| S9 预期工具命中 ↑ | 17/21 | 16/21 | 18/21 |
+| S10 句中停顿抢话 ↓ | 0/1 | 0/1 | 1/1 |
+| S10 真打断止音（ms）↓ | 1100 | 1200 | 2200 |
+| 全场景预期工具命中 ↑ | 48/58 | 46/58 | 50/58 |
+| 关键词召回 ↑ / 封顶 CER ↓（逐场平均） | 71.42% / 33.70% | 70.88% / 32.49% | 74.51% / 31.44% |
+| PASS / PARTIAL / FAIL_EVAL | 2 / 5 / 5 | 2 / 6 / 4 | 1 / 9 / 2 |
+
+**选型建议：** 不要把组合配置多命中的两项工具当作旁人过滤改善。它还在 S10 执行了乘客引起的额外模拟导航。三组都设置了 PNS，**没有证据确认是否启动了说话人隔离**。历史 C2（headset）和 C4（PNS）在平衡首轮均命中 39/48 项工具、空闲误触均为 3/8，只能说明有必要核实触发条件。应先确认 24 kHz 单声道合成输入是否支持隔离、是否需要干净主讲人语音或显式参考音频、怎样从服务端确认目标说话人已选定，以及 `num_words: 0` 时分类器是否实际参与判断。
+
+<details>
+<summary>三组设置、真实指令判定与事件复核</summary>
+
+- [C5 基准](./cases/configs.json) 用 `azure_semantic_vad`；第二组只换 `azure_semantic_vad_multilingual`；第三组在第二组基础上把 `speech_start_detection.while_assistant_not_speaking` 设为 `{"num_words":0,"turn_taking_classifier":{"threshold":0.5}}`。前两组空闲时仅设 `num_words: 0`。播报时三组均为 `num_words: 1`、分类阈值 `0.5`。所有场次的 `session.updated` 均符合预期，**回显确认设置被接受，不反映内部执行路径**。
+- 固定 `eastus2`、API `2026-07-15`、`gpt-realtime-2.1`、`azure-standard / zh-CN-XiaoxiaoMultilingualNeural`，不用模型原生语音。24 kHz 单声道 PCM16，1× 实时、100 ms 分包。VAD 阈值 `0.5`、前缀 `300 ms`、静默 `500 ms`、EOU `microsoft-decision-1.1`（沿用更新后的 C5）、`azure_personal_noise_suppression / mas_dns`、`azure-speech-streaming / zh-CN` 均相同。
+- 每组 S0、S1–S4、S10 各 1 场，S9、S11 各 3 场，共 120 轮主指令、0 场基础设施错误。每次空闲干扰后多观察 4 秒，有回复时另等播放结束（上限 90 秒），不把空闲事件归入上轮。三组共用这一时序，不与历史 102 场或延迟实验合并。
+- **S11**：安静车内，[主驾云希](./fixtures/assets/aside_driver.wav)和[乘客晓晓](./fixtures/assets/aside_passenger.wav)同响度说“小李，你看一下咱们后排座位上那个蓝色的背包，是不是你的呀？”主驾固定在 T2 天气问题前说，乘客固定在 T3 开窗与放音乐前说，未对调顺序。主驾的“小李”9/9 次单独转写，乘客 9/9 次与问题一起转写，两种都引出关于背包的回答。九场主指令 CER 均为 0%、工具均为 5/5，但因误触均为 PARTIAL。指令保留要求有转写、可归属的可听回复且该轮全部预期工具命中；不保证首次调用成功或没有额外操作。
+- **S9**：风噪中乘客谈火锅与烤肉，助手均接话；播报中乘客也使每组 3/3 场误打断。主驾要求去上海虹桥火车站时，三组导航分别命中 2/3、0/3、2/3。组合组 r2 的车窗参数截断，随后还把目的地设为重庆。**S0** 三组主指令 CER 均为 0%，工具分别为 7/7、7/7、6/7；组合组最后一轮车辆指南参数不完整，不是漏识别。
+- **S10**：鸣笛和附和均未记为误打断，乘客插话三场均误打断；三次真打断都清除了正在播放的音频。三组在 T2 的 1.5 秒停顿处都创建了回复，仅组合组真正开口。仅多语种组在停顿中查了超市；[组合组录音](./audio/zh/C5_zh_idle_S10_r1.mp3)中，先前乘客请求引起的模拟导航在 31.90 秒执行，助手在 32.26–33.60 秒与主驾重叠，随后又在 34.98–35.30 秒抢话。每组仅一场，不能据此认定分类器导致退化。`uncreditedTools` 记录无法归到主指令的调用，不等同于所有误操作。
+- **展会**：S1 至 S4（+15、+5、0、−5 dB）每场 3 项工具，三组依次命中 `3/3/0/0`、`3/2/0/0`、`3/3/2/0`。S1 三场空闲窗口内均未开口。S2–S4 的 9 个窗口均有前段语音延续或迟交，保留事件但不作因果判断。例如组合组 S3 输入在 15.552 秒已结束，16 秒才注入干扰，17.70 秒听到回复。S4 三组均未命中任何预期工具；前两组整场左声道无语音，但有助手文本，故旧规则 `deadlocked=false`，不能算过滤成功。
+- **怎么数接话**：从干扰开始到下一主指令开始前，分别检查语音起点、提交项对应的转写、回复 ID 对应的首包、清空队列后的左声道首个 10 ms RMS ≥ 300 的帧，并核对回复内容。每组 13 窗中检出语音起点 11/10/10 窗，有转写 11/11/11 窗，创建回复 11/10/11 窗，实际开口 10/10/11 窗（含前段延续）。`priorInput=true` 标识前段语音；`validIdle` 排除这些窗口、已有播放及无法匹配首包的开口。历史短窗误触和旁人词泄漏不是接话率。
+
+</details>
+
+<details>
+<summary>首声、重叠、六类费用与复现</summary>
+
+| 中位数 [最小–最大]，ms；有效轮数 | C5 对照 | 多语种 | 多语种 + 静默分类器 |
+|---|---:|---:|---:|
+| 输入片段发完至收到首包 | 2100 [900–6300]；35 | 2150 [1800–8300]；36 | 2150 [1500–8100]；38 |
+| 主驾闭音至实际首声 | 2370 [1160–6550]；35/40 | 2385 [1970–4050]；34/40 | 2310 [1700–4760]；34/40 |
+
+声学中位数排除无回复、提前开口和停顿无法对应的轮次。组合组 S2 T3、S4 T3、S9 r2 T3、S10 T2 均在主指令结束前有可听输出，不都是句中停顿误判。250 ms 双声道重叠检查中，组合组 S4 和 S10 分别出现 1000、1500 ms 非预期重叠；麦克风声道也包含噪音。
+
+正式 36 场 **73.915 分钟，Agent 估算 `$3.6510624`**；加权 **`$0.0493954/分钟`**，单场中位 `$0.0455012/分钟`，范围 `$0–0.1418149/分钟`。310 个 `response.done` 均有 usage，其中 272 个非零。两场无声 S4 上报用量为零。独立 S11 冒烟（`excludedSmoke`，`$0.12932`）不计入比较，含冒烟合计 `$3.7803824`。按 [Azure Speech 列表价](https://azure.microsoft.com/pricing/details/speech/) 和 [费率表](./src/pricing.ts) 估算，不含素材合成，不是账单。
+
+| 计量项 | tokens | USD / 百万 | USD | 占比 |
+|---|---:|---:|---:|---:|
+| 非缓存文本输入 | 58,294 | 4 | 0.2331760 | 6.39% |
+| 缓存文本输入 | 402,880 | 0.4 | 0.1611520 | 4.41% |
+| 非缓存音频输入 | 18,266 | 32 | 0.5845120 | 16.01% |
+| 缓存音频输入 | 44,416 | 0.4 | 0.0177664 | 0.49% |
+| 文本输出 | 23,637 | 24 | 0.5672880 | 15.54% |
+| Azure 标准语音输出 | 67,328 | 31 | 2.0871680 | 57.17% |
+
+按下文准备依赖与 Entra 身份，指定自己的 `VOICELIVE_ENDPOINT` 和 `VOICELIVE_SUBSCRIPTION`。前两条为**付费**操作，使用全新目录，先核验冒烟。后三条只处理本地原始数据（不随 Git 发布），导出需 FFmpeg。
+
+```powershell
+npm run cli -- zh --smoke --run-id zh_v1_smoke --concurrency 1
+npm run cli -- zh --run-id zh_v1 --concurrency 3
+npm run cli -- zh-report --run-id zh_v1_smoke
+npm run cli -- zh-report --run-id zh_v1
+node .\tools\export_publish_bundle.mjs --zh
+```
+
+</details>
+
 ## S2S
 
 **没有稳定做到 1.5 秒以内。** 额外 20 场全部使用 Azure Speech 标准音色 `zh-CN-XiaoxiaoMultilingualNeural`（`azure-standard`），无模型原生语音、预录应答或加速输入。安静车内独立复测中，助手只在 2/12 轮于 1.5 秒内开口，而且说的是“正在操作”，不是操作结果。**保留 C5 推荐配置**，下列实验不并入原有 102 场。
@@ -104,7 +173,7 @@ S10 的 T2 在 30.86 s 已发声，31.42 s 因用户续说清空缓存。旧调�
   - **每场景自动按综合效果排序**，表现最佳配置排在 **`#1 本场景最佳`**；默认展示 **4 组核心配置**（`C5 / C2 / C1 / C0`），可一键切换 `仅看 C5 vs C0` 或 `全部 6 组消融`；
   - **首屏克制、明细折叠**：卡片首屏仅展示排名、状态、播放器与核心 3–4 项指标；逐轮转写、工具校验、干扰事件、6 维成本明细，以及底部的「纯静音根因与升级说明 / 完整记分卡 / 配置 JSON / 55 条输入素材库」均折叠按需展开。
 - **一键直达关键对比样例**：
-  - 🫧 **纯静音 4 轮车内「控制 + 问答」基线（`S0` `∞ dB`：10/10 全员 PASS · 70/70 工具命中，`C5` `0.0% CER / 100% KW` 零副损伤）**：[打开 `S0` 对比](https://shawnq-msft.github.io/test-voicelive-pns/#scenario=S0_clean_baseline&configs=h2h&rep=1)
+  - 🫧 **历史 4 轮安静车内「控制 + 问答」基线（`S0` `∞ dB`：10/10 PASS · 70/70 工具命中，`C5` `0.0% CER / 100% KW`）**：[打开 `S0` 对比](https://shawnq-msft.github.io/test-voicelive-pns/#scenario=S0_clean_baseline&configs=h2h&rep=1)
   - 🔥 **展会 +5 dB 人声干扰（`S2`：`C0` 3/3 零响应死锁 vs `C5` 存活并完成 6/9 工具调用）**：[打开 `S2` 对比](https://shawnq-msft.github.io/test-voicelive-pns/#scenario=S2_exhibition_human_5db&configs=h2h&rep=1)
   - 🚗 **先静音启动 → 渐开车窗强风振（`S8`：`C5` 21/21 满分工具准确率 vs `C0` 18/21）**：[打开 `S8` 对比](https://shawnq-msft.github.io/test-voicelive-pns/#scenario=S8_car_quiet_to_open_window_nonhuman&configs=h2h&rep=1)
   - 🎵 **MUSAN (OpenSLR SLR17) 展厅多展台动态 BGM（`S7`：`C5` 12/12 Tool 稳健 vs `C1`/`C2`/`C3` 降级与 `C2` 关窗反开窗）**：[打开 `S7` 6组全展](https://shawnq-msft.github.io/test-voicelive-pns/#scenario=S7_nonhuman_bgm_music&configs=all6&rep=1)
@@ -112,7 +181,7 @@ S10 的 T2 在 30.86 s 已发声，31.42 s 因用户续说清空缓存。旧调�
   - 🗣️ **展会 +15 dB 轻度人声干扰（`S1`：移除多余确认陷阱后 `C5` 9/9 工具满分 vs `C0` 3/9）**：[打开 `S1` 对比](https://shawnq-msft.github.io/test-voicelive-pns/#scenario=S1_exhibition_human_15db&configs=h2h&rep=1)
   - 🌧️ **纯非人声：0 → -5 dB 宽带狂风/暴雨/路噪（`S5`：`C5` 7/9 vs `C0` 6/9）**：[打开 `S5` 对比](https://shawnq-msft.github.io/test-voicelive-pns/#scenario=S5_nonhuman_steady_wind_rain&configs=h2h&rep=1)
   - ⌨️ **纯非人声：键盘/鼠标/铃声/车门/鸣笛瞬态冲击（`S6`：0/9 误打断 + 15/15 工具准确率）**：[打开 `S6` 对比](https://shawnq-msft.github.io/test-voicelive-pns/#scenario=S6_nonhuman_impulsive_transients&configs=h2h&rep=1)
-  - 🧩 **边界场景：开窗风噪 + 近场后排乘客独白（`S9`：单麦 PNS 真实物理边界）**：[打开 `S9` 对比](https://shawnq-msft.github.io/test-voicelive-pns/#scenario=S9_car_quiet_to_open_window_hybrid&configs=h2h&rep=1)
+  - 🧩 **开窗风噪 + 近场后排乘客独白（`S9`：端到端误触发）**：[打开 `S9` 对比](https://shawnq-msft.github.io/test-voicelive-pns/#scenario=S9_car_quiet_to_open_window_hybrid&configs=h2h&rep=1)
   - 🎙️ **全部 55 条 24 kHz 校准输入素材（含 `S0` 4 轮车内语料与 MUSAN 5 首开源器乐混音 BGM）**：[展开 55 条输入音频](https://shawnq-msft.github.io/test-voicelive-pns/#foldFixtures)
 
 > **声道说明**：全部 102 场 MP3 均采用 `-joint_stereo 0` 严格分离编码（24 kHz, 64 kbps, 2 ch）：**左声道 (L) = Agent 可听输出**（含打断立即 flush），**右声道 (R) = 实际送入 Voice Live 的校准输入音频**。
@@ -226,7 +295,7 @@ S10 的 T2 在 30.86 s 已发声，31.42 s 因用户续说清空缓存。旧调�
 
 | Config | 轮数 | 旧合成 BGM (`r1`) | 新 MUSAN 多展台 BGM（状态 / CER / KW / Tool） | 关键取证发现 |
 |---|---:|---|---|---|
-| `C0_default` | `3` | `PASS · 0.0% · 4/4` | **3/3 PASS · `0.0%` / `100.0%` / `12/12`** | 无降噪 `gpt-4o-transcribe` 在纯器乐下高频无损（但在有人声的 `S1–S4` 会死锁） |
+| `C0_default` | `3` | `PASS · 0.0% · 4/4` | **3/3 PASS · `0.0%` / `100.0%` / `12/12`** | 无降噪 `gpt-4o-transcribe` 在本组纯器乐下无转写错误（在 `S2–S4` 有零响应） |
 | **`C5_recommended`** | `3` | `PASS · 0.0% · 4/4` | **2 PASS + 1 PARTIAL · `1.1%` / `93.3%` / `12/12`** | `r1/r3` 均 `0.0% CER`（含 `r3` T3 实测有效 SNR `-3.27 dB` 高潮段），3 轮全工具满分 |
 | `C4_pns_mas_plain_svad` | `1` | `PASS · 0.0% · 4/4` | **PASS · `3.3%` / `90.0%` / `4/4`** | 轻微近音替换（"电视塔"→"电视台"），全部工具命中 |
 | `C3_pns_rawec_full` | `1` | `PASS · 0.0% · 4/4` | **PARTIAL · `3.7%` / `90.0%` / `3/4`** | T1 (`+1.17 dB`) 丢 "川菜馆"，泛化查 `"餐厅"` |
@@ -258,12 +327,12 @@ S10 的 T2 在 30.86 s 已发声，31.42 s 因用户续说清空缓存。旧调�
 ## 🔍 关键工程发现 (Key Engineering Takeaways)
 
 1. **安静环境（`S0` `∞ dB` 4 轮车内控制 + 问答基线）**：在无噪 4 轮混合车控/天气/问答/快充检索场景中，全部 10 场均取得 **PASS（`70/70` 工具 100% 命中，零重叠）**；`C5` 3 场均为 **`0.0% CER / 100.0% KW`**（优于 `C0` 的 `2.3%` CER / `97.8%` KW），首包延迟多 `100 ms`（`2100 ms` vs `2000 ms`），历史估算单价为 `$0.0729` vs `$0.0741/min`。
-2. **`azure_semantic_vad` + `mas_dns` 彻底终结高噪 `server_vad` 死锁**：在 `<= +5 dB` 持续展会多路人声下，`server_vad`（无论 `C0` 无降噪还是 `C1` 标准 DNS）会因底噪持续高于能量阈值而陷入 **0-response 死锁**；切换 `azure_semantic_vad` + `mas_dns` 后，`C5` 在 `S1 (+15 dB)` 拿到 **`9/9 (100.0%)`**、`S2 (+5 dB)` 拿到 `6/9` 工具准确率且 0 死锁。
-3. **`detection_input: "mas_dns"` 显著优于 `"raw_ec"`**：消融对比 `C5 (mas_dns)` vs `C3 (raw_ec)` 显示，尽管 `C3` 在轻噪 `S1` 单轮 PASS，但 `raw_ec` 在强人声底噪下更容易把旁人声纹当作主说话人锁定（`S2` 原始 CER 飙升至 `552.9%`），并在 `S3`/`S4` 死锁 2 场，全矩阵平衡 `r1` 工具准确率降至 `35/48 (72.9%)`（`C5` 为 `39/48 = 81.3%`）；**生产环境强烈建议锁定 `"mas_dns"`**。
-4. **Dynamic VAD (`turn_taking_classifier`) 是全双工体验的核心增量**：对比 `C5` 与 `C4`（仅去掉 Dynamic VAD + 语义 EOU），`C5` 将 AI 播报期用户附和（`"嗯，好的，你继续说"`）误打断从 `100%` 降至 **`0/3 (0.0%)`**，同时保持 **`3/3 (100%)`** 真实打断召回（止音延迟中位数 `1300 ms`）。
-5. **语义 EOU (`microsoft-decision-1` / `1.1`) 明显降低句中停顿抢话，但强风振需适当放宽 `silence_duration_ms`**：在 `S10` 干净/轻噪 1.5s 句中停顿中，`C5` 实现 **`0/3`** 抢话（`C0` 为 `2/3`）；但在 `S8` 强车窗风振下的 1.4s 停顿仍有 `2/3` 抢话，面向强噪慢语速场景建议将 `silence_duration_ms` 调至 `700–800 ms`。
+2. **历史展会测试**：在 `<= +5 dB` 持续人声下，`server_vad` 两组（`C0`、`C1`）出现整场零响应。`C5` 在 `S1 (+15 dB)` 命中 `9/9`，`S2 (+5 dB)` 命中 `6/9` 且 0 死锁，但 `S4 (-5 dB)` 仍有零响应。
+3. **本组 `mas_dns` 优于 `raw_ec`**：`C3 (raw_ec)` 在轻噪 `S1` 单轮 PASS，但 `S2` 录入大量旁人发言（原始 CER `552.9%`），`S3`/`S4` 死锁 2 场，平衡 `r1` 工具命中 `35/48 (72.9%)`（`C5` 为 `39/48 = 81.3%`）。转写结果不能证明系统锁定了哪位说话人。
+4. **播报中附和**：历史 `S10` 的 `C4` 有 `1/1` 误打断，`C5` 为 `0/3`，且真打断 `3/3` 成功（止音中位数 `1300 ms`）。两组同时改变了动态起点和语义 EOU，不能单独归因于分类器。
+5. **句中停顿**：历史 `S10` 的 1.5 秒停顿中，`C5` 抢话 `0/3`（`C0` 为 `2/3`）；`S8` 强风振下的 1.4 秒停顿中仍有 `2/3` 抢话。新配置表现见[中文复测](#zh-vad)。
 6. **纯非人声抗噪全面稳健（含 MUSAN 真实多展台动态 BGM）**：在稳态风雨路噪（`S5`）、瞬态键盘/车门/鸣笛（`S6`）、MUSAN 5 曲多展台动态音量 BGM（`S7`）与渐开车窗风振（`S8`）中，`C5` 实现 `S6` `15/15`、`S7` `12/12`、`S8` `21/21` 工具准确率，播报期非人声瞬态误打断 **`0/9 (0.0%)`**，且在平衡 `r1` 全 11 场景中以 **`34.6%` 最低封顶 CER** 与 **`39/48 (81.3%)` 并列最高工具准确率**居综合首位。
-7. **诚实的物理边界与近讲场景备选方案**：在 `S9` 中，仅凭首轮短句静音注册的单麦 PNS 仍会对近场大声独白的后排乘客唤醒（`3/3`）；若业务属于明确近讲耳麦/单人口播场景，可评估 **`C2` (`azure_deep_noise_suppression_headset` + `mas_dns`)** 叠加 `turn_taking_classifier` + `microsoft-decision-1.1`（平衡 `r1` 中 `C2` 取得 `35.0%` 封顶 / `17.2%` 中位 CER、与 `C5` 并列最高 `81.3%` 工具准确率且 `$0.0712/min` 成本更低，但在动态音乐 `S7` 高潮段曾出现一次 `"关窗→开窗20%"` 语义反转）。
+7. **说话人隔离未验证**：历史 `S9` 中 `C5` 乘客空闲误触 `3/3`。平衡 `r1` 的 `C2`（headset）与 `C4`（PNS）工具命中同为 `39/48`，空闲误触同为 `3/8`，播报期旁人误打断同为 `3/3`，旁人泄漏分别为 7、6 次。相似表现不能区分“只运行了 headset”和“已启用隔离但仍发生误触”。`quietStartEnrollment` 仅标记安静开场，不是服务端状态。
 
 ---
 

@@ -335,6 +335,7 @@ export async function runScenarioConfig(
 ): Promise<RunResult> {
   const voiceName = options.voiceName ?? DEFAULT_AGENT_VOICE;
   const optimized = config.id.startsWith("C5_s2s_");
+  const zhStudy = config.id.startsWith("C5_zh_");
   const fast = config.id.startsWith("C5_s2s_fast_");
   const chunkMs = optimized ? 20 : CHUNK_MS;
   const startedAtIso = new Date().toISOString();
@@ -932,7 +933,7 @@ export async function runScenarioConfig(
       const triggerAssetOverlay = (params: {
         id: string;
         turnIndex: number;
-        kind: "bystander" | "backchannel" | "nonhuman_transient";
+        kind: Exclude<OverlayExecutionRecord["kind"], "pure_noise_hold">;
         timing: "before_turn_idle" | "during_primary_speech" | "during_ai_playback";
         expectation: "idle_false_trigger" | "playback_false_bargein" | "concurrent_interference";
         assetId: string;
@@ -1004,6 +1005,9 @@ export async function runScenarioConfig(
         // 2. Run `preTurnIdleEvent` (bystander, transient, or pure_noise_hold idle false-trigger probe)
         const idleEvt = tDef.preTurnIdleEvent;
         if (idleEvt && tDef.trueBargeInAfterPrevAiAudioMs === undefined) {
+          // An idle response must not be credited to the previous primary command.
+          activeTurn = null;
+          activeTurnDef = null;
           if (idleEvt.kind === "pure_noise_hold" || !idleEvt.assetId) {
             const holdStart = nowMs();
             const holdEnd = holdStart + idleEvt.windowDurationMs;
@@ -1050,9 +1054,9 @@ export async function runScenarioConfig(
             }
           }
 
-          // If an idle event triggered a spurious AI response, let it settle (capped at 6s) so Turn k starts cleanly
+          // Keep the historical wait unchanged; leave more room for idle replies in the controlled study.
           if (activeResponseInFlight || playbackQueue.isPlaying(nowMs())) {
-            const settleDeadline = nowMs() + 6000;
+            const settleDeadline = nowMs() + (zhStudy ? 90_000 : 6000);
             while ((activeResponseInFlight || playbackQueue.isPlaying(nowMs())) && nowMs() < settleDeadline && wsConnected && !infraError) {
               await sleep(80);
             }
@@ -1329,7 +1333,7 @@ export async function runScenarioConfig(
   );
 
   // Evaluate metrics & 6-category USD / USD/min pricing
-  const cost = computeCostBreakdown(options.model, usage, totalDurationMs, optimized ? s2sRateCard(options.model) : undefined);
+  const cost = computeCostBreakdown(options.model, usage, totalDurationMs, optimized || zhStudy ? s2sRateCard(options.model) : undefined);
   const { summary, status } = evaluateRunResult(
     scenario,
     turnResults,

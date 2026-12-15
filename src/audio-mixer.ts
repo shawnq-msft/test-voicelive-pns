@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import type { FixtureManifest, OverlapQaResult, OverlapWindow } from "./types.js";
+import type { FixtureManifest, OverlapQaResult, OverlapWindow, OverlayExecutionRecord } from "./types.js";
 
 export const SAMPLE_RATE = 24_000;
 export const CHANNELS = 1;
@@ -69,9 +69,11 @@ export function softLimitSample(v: number): number {
   return Math.max(-32768, Math.min(32767, Math.round(limited)));
 }
 
+type OverlayKind = Exclude<OverlayExecutionRecord["kind"], "pure_noise_hold">;
+
 interface ActiveTrack {
   id: string;
-  kind: "primary" | "bystander" | "backchannel" | "nonhuman_transient";
+  kind: "primary" | OverlayKind;
   samples: Int16Array;
   cursor: number;
   gain: number;
@@ -156,7 +158,7 @@ export class ContinuousAcousticMixer {
 
   startOverlayTrack(
     id: string,
-    kind: "bystander" | "backchannel" | "nonhuman_transient",
+    kind: OverlayKind,
     samples: Int16Array,
     snrDb: number,
   ): void {

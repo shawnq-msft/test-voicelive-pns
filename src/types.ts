@@ -7,6 +7,7 @@ export type ConfigId =
   | "C3_pns_rawec_full"
   | "C4_pns_mas_plain_svad"
   | "C5_recommended"
+  | `C5_zh_${"control" | "multi" | "idle"}`
   | `C5_s2s_${number}`
   | `C5_s2s_fast_${"" | "brief_" | "interim_"}${"" | "noeou_"}${number}`;
 
@@ -77,7 +78,7 @@ export interface PlaybackOverlaySpec {
 
 export interface IdleOverlaySpec {
   id: string;
-  kind: "bystander" | "nonhuman_transient" | "pure_noise_hold";
+  kind: "bystander" | "aside" | "nonhuman_transient" | "pure_noise_hold";
   /** Silence/ambient hold window duration in ms */
   windowDurationMs: number;
   /** Offset into idle window when event plays */
@@ -139,7 +140,7 @@ export interface ScenarioSpec {
   ambientBedAssetId: string;
   /** Initial ambient SNR (dB) during session start / Turn 1 */
   initialAmbientSnrDb: number;
-  /** Whether Turn 1 is designed as quiet-start PNS voiceprint enrollment */
+  /** Quiet opening in the stimulus, not evidence of service-side enrollment. */
   quietStartEnrollment: boolean;
   /** Whether human bystander voices are present anywhere in this scenario */
   hasHumanInterference: boolean;
@@ -155,7 +156,7 @@ export type ScenarioDef = ScenarioSpec;
 export interface AudioFixtureEntry {
   assetId: string;
   wavPath: string;
-  kind: "primary_turn" | "ambient_bed" | "bystander" | "backchannel" | "nonhuman_transient";
+  kind: "primary_turn" | "ambient_bed" | "bystander" | "aside" | "backchannel" | "nonhuman_transient";
   sampleRate: number;
   durationMs: number;
   activeRms: number;
@@ -287,7 +288,7 @@ export interface ToolCallRecord {
 export interface OverlayExecutionRecord {
   overlayId: string;
   turnIndex: number;
-  kind: "bystander" | "backchannel" | "nonhuman_transient" | "pure_noise_hold";
+  kind: IdleOverlaySpec["kind"] | PlaybackOverlaySpec["kind"];
   timing: "before_turn_idle" | "during_primary_speech" | "during_ai_playback";
   expectation: "idle_false_trigger" | "playback_false_bargein" | "concurrent_interference";
   targetSnrDb: number;

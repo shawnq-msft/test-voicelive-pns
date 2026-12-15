@@ -674,9 +674,9 @@
   .prose h4:first-child { margin-top: 0; }
   .prose ul { margin: 6px 0; padding-left: 20px; }
   .prose li { margin: 4px 0; }
-  #s2sApp select { width: 100%; }
-  #s2sTurns { display: flex; flex-wrap: wrap; gap: 6px; }
-  #s2sTurns button {
+  #s2sApp select, #zhApp select { width: 100%; }
+  #s2sTurns, #zhTurns { display: flex; flex-wrap: wrap; gap: 6px; }
+  #s2sTurns button, #zhTurns button {
     background: var(--surface);
     color: var(--accent);
     border: 1px solid var(--border);
@@ -684,7 +684,7 @@
     padding: 5px 8px;
     cursor: pointer;
   }
-  #s2sTurns button:hover { text-decoration: underline; }
+  #s2sTurns button:hover, #zhTurns button:hover { text-decoration: underline; }
 
   .empty-banner {
     background: var(--surface);
@@ -761,6 +761,14 @@
 </div>
 
 <main class="container">
+  <details class="major-fold" id="foldZh">
+    <summary>
+      <span>中文复测 · 主驾跟同伴说话，助手会接话吗？</span>
+      <span class="fold-hint">三组试听</span>
+    </summary>
+    <div class="major-fold-body prose" id="zhApp" aria-live="polite">正在加载中文复测…</div>
+  </details>
+
   <details class="major-fold" id="foldS2s">
     <summary>
       <span>S2S 延迟实验 · 用户说完后，助手多久开口？</span>
@@ -848,15 +856,15 @@ const EXTRA_SCENARIO_IDS = [
 const SCENARIO_META = {
   S0_clean_baseline: {
     shortTitle: "纯静音基线 · 车内 4 轮控制 + 问答",
-    focus: "验证安静环境下零副损伤：串联车况/空调控制、天气与开窗问答、车窗/音乐控制、低电量省电百科与快充检索（7 项工具）。",
+    focus: "安静环境下的识别与指令基线：车况/空调控制、天气与开窗问答、车窗/音乐控制、低电量省电百科与快充检索（7 项工具）。",
   },
   S2_exhibition_human_5db: {
     shortTitle: "展会嘈杂人声 (+5 dB)",
-    focus: "最典型会展喧哗场景：默认 server_vad 在 +5 dB 彻底死锁（0 响应），推荐 PNS + 语义 VAD 保持持续可用。",
+    focus: "历史展会 +5 dB：C0 三场均无响应，C5 三场合计命中 6/9 项预期工具。",
   },
   S8_car_quiet_to_open_window_nonhuman: {
     shortTitle: "静音启动 → 渐开车窗强风振 (+25 → 0 dB)",
-    focus: "先闭窗安静注册 PNS 声纹，再逐轮开窗叠加高速风噪与 Helmholtz 风振，检验动态渐变抗噪稳定性。",
+    focus: "先闭窗让主驾独说，再逐轮开窗叠加高速风噪与 Helmholtz 风振，检验动态渐变抗噪稳定性。",
   },
   S7_nonhuman_bgm_music: {
     shortTitle: "展厅多展台 BGM（MUSAN 开源器乐 +5 → 0 dB）",
@@ -868,11 +876,11 @@ const SCENARIO_META = {
   },
   S1_exhibition_human_15db: {
     shortTitle: "展会中等人声干扰 (+15 dB)",
-    focus: "轻中度展会人声下，检验默认 server_vad 失效起点与 PNS 旁人过滤能力。",
+    focus: "轻中度展会人声下，对比各配置的误触发与主讲人识别表现。",
   },
   S9_car_quiet_to_open_window_hybrid: {
     shortTitle: "静音启动 → 开窗风振 + 后排乘客闲聊（混合边界）",
-    focus: "刻画单麦 PNS 声纹边界：主驾沉默时若后排近场乘客单独清晰发声，仍可能触发唤醒。",
+    focus: "主驾沉默时，后排乘客单独说话仍可能触发助手。无法从配置回显判断 PNS 是否进入说话人隔离。",
   },
   S5_nonhuman_steady_wind_rain: {
     shortTitle: "纯非人声：宽带稳态强风 / 暴雨 / 路噪 (0 → -5 dB)",
@@ -884,11 +892,11 @@ const SCENARIO_META = {
   },
   S3_exhibition_human_0db: {
     shortTitle: "展会强人声极限压测 (0 dB)",
-    focus: "环境多人声与目标说话人等能量，刻画单麦方案退化拐点。",
+    focus: "环境多人声与主讲人等能量，检查转写中混入的旁人语音及指令完成情况。",
   },
   S4_exhibition_human_neg5db: {
     shortTitle: "展会超强人声极限压测 (-5 dB)",
-    focus: "环境人声高于目标说话人 5 dB，验证物理极限边界。",
+    focus: "环境人声高于目标说话人 5 dB，检查主讲人指令是否丢失。",
   },
 };
 
@@ -1130,12 +1138,13 @@ function renderHeaderAndHero() {
   document.getElementById("headerMeta").innerHTML = `
     <span>模型 <b>${esc(m.model)}</b> (${esc(m.region)})</span>
     <span>API <b>${esc(m.apiVersion)}</b></span>
-    <span>实测 <b>${m.totalRuns}</b> 场 · <b>${m.totalDurationMin.toFixed(1)}</b> 分钟</span>
+    <span>历史基准 <b>${m.totalRuns}</b> 场 · <b>${m.totalDurationMin.toFixed(1)}</b> 分钟</span>
     <span>声道：<b>L = AI 回复</b> / <b>R = 含噪麦克风</b></span>
   `;
 
   const links = document.getElementById("headerLinks");
   links.innerHTML = `
+    <a href="#foldZh">中文抗干扰复测</a>
     <a href="#foldS2s">S2S 延迟试听</a>
     <a href="${esc(DATA.reportUrl)}" target="_blank" rel="noopener">完整报告</a>
     <a href="${esc(DATA.csvUrl)}" download>下载 CSV</a>
@@ -1157,10 +1166,10 @@ function renderHeaderAndHero() {
       <div class="kpi-val">
         C5: ${c5R1.deadlockCount} 场 <span style="font-size:15px;font-weight:500;color:var(--muted)">vs C0: ${c0R1.deadlockCount} 场</span>
       </div>
-      <div class="kpi-sub">默认 server_vad 在 +5 dB 展会人声起即彻底死锁；C5 仅在 -5 dB 极限退化</div>
+      <div class="kpi-sub">历史首轮展会人声：C0 在 +5、0、−5 dB 均无响应，C5 在 −5 dB 无响应</div>
     </div>
     <div class="kpi-card">
-      <div class="kpi-label">全双工防误打断 / EOU 防抢话 (S10 3 轮)</div>
+      <div class="kpi-label">历史 C5 · 附和与句中停顿（S10 三场）</div>
       <div class="kpi-val">
         附和 ${s10BcC}/${s10BcT} · 抢话 ${s10EouC}/${s10EouT}
       </div>
@@ -1169,11 +1178,11 @@ function renderHeaderAndHero() {
   `;
 
   document.getElementById("heroTakeaways").innerHTML = `
-    <div class="takeaway-title">一分钟核心结论（每个场景已按实测表现把最佳配置排在第 1 位）</div>
+    <div class="takeaway-title">历史基准 · ${m.totalRuns} 场（各场景按实测表现排序）</div>
     <ul class="takeaway-list">
-      <li><strong>强噪不死锁：</strong>展会 +5 dB 人声（<code>S2</code>）下默认 <code>C0</code> 100% 死锁（0 响应 / 0 工具），推荐 <code>C5</code>（<code>PNS + mas_dns + 语义VAD</code>）持续完成对话与工具调用；<code>mas_dns</code> 显著稳于 <code>raw_ec</code>。</li>
-      <li><strong>全双工体验质变：</strong><code>S10</code> 中 <code>turn_taking_classifier</code> 将播报期附和误打断降至 <strong>0%</strong>，语义 EOU 将 1.5s 停顿抢话降至 <strong>0%</strong>，同时保持 <strong>100%</strong> 真打断召回。</li>
-      <li><strong>纯静音基线 <code>S0</code> 已修复并升级：</strong>旧版纯静音仅得 <code>2/3</code> 并非降噪问题，而是旧提示词要求“二次确认再预约”的测试陷阱；现已升级为<strong>纯静音车内 4 轮「控制 + 问答」场景（7 项工具）</strong>，<code>C5</code> 实测 ${s0PassCount}/${s0C5Runs.length} 场通过且零音质副损伤。</li>
+      <li><strong>展会 +5 dB：</strong><code>S2</code> 中默认 <code>C0</code> 三场均无响应，<code>C5</code> 命中 6/9 项预期工具。不能据此判断 PNS 是否启用了说话人隔离。</li>
+      <li><strong>全双工：</strong>历史 <code>C5</code> 在 <code>S10</code> 三场均未因附和打断或在 1.5 秒停顿处抢话，真打断成功 ${s10BiS}/${s10BiT}。新配置见<a href="#foldZh">中文复测</a>。</li>
+      <li><strong>安静车内：</strong><code>S0</code> 改为 4 轮控制与问答后，<code>C5</code> 通过 ${s0PassCount}/${s0C5Runs.length} 场。旧录音无法回答额外的预约确认，曾导致漏掉工具调用。</li>
     </ul>
   `;
 }
@@ -1357,7 +1366,7 @@ function renderScenarioBlock(scenarioId, displayIndex) {
             <span class="scenario-idx">${displayIndex}</span>
             <h2 class="scenario-title">${esc(meta.shortTitle)}</h2>
             <span class="snr-pill">${esc(sc.headlineSnrLabel || sc.id)}</span>
-            ${sc.quietStartEnrollment ? `<span class="snr-pill">静音声纹注册</span>` : ""}
+            ${sc.quietStartEnrollment ? `<span class="snr-pill">安静开场</span>` : ""}
           </div>
           <p class="scenario-desc">${esc(meta.focus)}</p>
         </div>
@@ -1421,7 +1430,7 @@ function renderNotes() {
       <li><strong>Turn 2（问答 Query · 实时天气 + 建议）：</strong>询问苏州今天天气及是否适合开窗透气（<code>get_weather_forecast</code>）。</li>
       <li><strong>Turn 3（车控类 · 双工具）：</strong>主驾驶车窗开到 30% + 播放轻音乐歌单且音量 40%（<code>control_window</code> + <code>play_music</code>）。</li>
       <li><strong>Turn 4（问答 + 检索复合）：</strong>询问高速电量低于 20% 如何省电并检索 5 公里内快充站（<code>query_vehicle_guide</code> + <code>search_poi</code>）。</li>
-      <li><strong>实测表现（全 10 场均 PASS · 70/70 工具命中）：</strong>${s0C5 ? `推荐 <code>C5</code> r1 取得 <strong>${s0C5.status.toUpperCase()}</strong>（CER ${pct(s0C5.evaluation.avgCer)} · Tool ${s0C5.evaluation.toolChecksPassed}/${s0C5.evaluation.toolChecksTotal}）` : ""}；${s0C0 ? `默认 <code>C0</code> r1 取得 <strong>${s0C0.status.toUpperCase()}</strong>（CER ${pct(s0C0.evaluation.avgCer)} · Tool ${s0C0.evaluation.toolChecksPassed}/${s0C0.evaluation.toolChecksTotal}）` : ""}。证明启用 PNS / 语义 VAD / EOU 在纯静音下无副损伤。</li>
+      <li><strong>历史基准（全 10 场均 PASS · 70/70 工具命中）：</strong>${s0C5 ? `推荐 <code>C5</code> r1 取得 <strong>${s0C5.status.toUpperCase()}</strong>（CER ${pct(s0C5.evaluation.avgCer)} · Tool ${s0C5.evaluation.toolChecksPassed}/${s0C5.evaluation.toolChecksTotal}）` : ""}；${s0C0 ? `默认 <code>C0</code> r1 取得 <strong>${s0C0.status.toUpperCase()}</strong>（CER ${pct(s0C0.evaluation.avgCer)} · Tool ${s0C0.evaluation.toolChecksPassed}/${s0C0.evaluation.toolChecksTotal}）` : ""}。这里测的是识别和任务完成情况，不是降噪后的音质。</li>
     </ul>
 
     <h4>3. 语义 EOU 模型版本透明披露</h4>
@@ -1571,6 +1580,95 @@ function renderFixtures() {
   wireAudioElements(app, false);
 }
 
+async function loadZh() {
+  const app = document.getElementById("zhApp");
+  try {
+    const res = await fetch("./results/zh/summary.json");
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const { arms, rows } = await res.json();
+    const labels = { C5_zh_control: "原 C5", C5_zh_multi: "多语种 VAD", C5_zh_idle: "多语种 + 静默分类器" };
+    const scenes = { S11: "S11 点名小李", S9: "S9 风噪与乘客", S10: "S10 停顿与打断", S2: "S2 展会 +5 dB" };
+    const samples = Object.keys(scenes).flatMap(s => arms.map(a =>
+      rows.find(r => r.audioUrl && r.config === a && r.scenario.startsWith(s + "_"))));
+    const ratio = (probes, test) => `${probes.filter(test).length}/${probes.length}`;
+    const replies = probes => ratio(probes.filter(p => p.validIdle), p => p.firstAudibleMs != null);
+    app.innerHTML = `
+      <p><strong>三组都接了说给“小李”的话。</strong>前三项统计助手实际开口次数，越少越好。最后一项统计 S11 侧聊后成功处理的主驾指令，越多越好。</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>配置</th><th>主驾对小李</th><th>乘客对小李</th><th>风噪中乘客</th><th>侧聊后指令保留</th></tr></thead>
+        <tbody>${arms.map(a => {
+          const probes = rows.filter(r => r.config === a).flatMap(r => r.idle);
+          const asides = probes.filter(p => p.overlayId.startsWith("aside_"));
+          return `<tr><td>${labels[a]}</td><td>${replies(asides.filter(p => p.overlayId === "aside_driver"))}</td>
+            <td>${replies(asides.filter(p => p.overlayId === "aside_passenger"))}</td>
+            <td>${replies(probes.filter(p => p.overlayId.startsWith("S9_")))}</td>
+            <td>${ratio(asides, p => p.nextRetained)}</td></tr>`;
+        }).join("")}</tbody>
+      </table></div>
+      <div class="fixture-card">
+        <select class="compact-select" id="zhSample" aria-label="中文复测录音">
+          ${samples.map((r, i) => `<option value="${i}">${scenes[r.scenario.split("_")[0]]} · ${labels[r.config]} · r1</option>`).join("")}
+        </select>
+        <audio controls preload="none" aria-label="中文复测"></audio>
+        <div id="zhTurns"></div><span id="zhCue"></span>
+      </div>
+      <p>${rows.length} 场独立复测。指令保留要求有转写、可听回复且该轮预期工具全部命中。三组均配置 PNS，未验证说话人隔离是否启动。
+      <a href="${esc(DATA.repoUrl)}#zh-vad" target="_blank" rel="noopener">结果与方法</a> ·
+      <a href="./results/zh/idle.csv" download>空闲事件 CSV</a> · <a href="./results/zh/summary.json">实验 JSON</a></p>`;
+    const select = app.querySelector("select");
+    const audio = app.querySelector("audio");
+    const cue = document.getElementById("zhCue");
+    const showSample = () => {
+      const sample = samples[select.selectedIndex];
+      audio.pause();
+      audio.src = sample.audioUrl;
+      cue.textContent = "点击下方时间点试听。上方可切换助手和麦克风声道。";
+      const points = sample.idle.flatMap(p => {
+        const who = p.overlayId === "aside_driver" ? "主驾侧聊" : p.overlayId === "aside_passenger" ? "乘客侧聊" : "旁人说话";
+        const outcome = (p.firstAudibleMs != null ? "助手开口" : "助手未开口") + (p.validIdle ? "" : "，来源不确定");
+        const detail = `窗口内 ${p.transcriptCount} 段转写 · ${p.created ? "已创建回复" : "未创建回复"} · ${outcome}。` +
+          (p.priorInput ? "注入前已有语音活动，不能单独归因。" : "") + `后续主指令${p.nextRetained ? "已保留" : "未完整保留"}。`;
+        return [[`${who} · ${outcome}`, p.startMs, detail],
+          [`主指令 T${p.nextTurn} · 工具 ${p.nextToolsPassed}/${p.nextToolsTotal}`, p.untilMs, detail]];
+      });
+      if (sample.scenario.startsWith("S10_")) {
+        const names = { nonhuman_transient: "鸣笛", backchannel: "主驾附和", bystander: "乘客插话" };
+        for (const p of sample.playbackProbes) {
+          points.push([names[p.kind], p.actualStartMs, p.triggeredFalseEvent ? "播报被误打断。" : "未记为误打断。"]);
+        }
+        const [, pause, interrupt] = sample.turns;
+        const navigation = sample.uncreditedTools.some(t => t.name === "set_navigation") ? "先前的乘客插话触发了额外模拟导航。" : "";
+        const search = pause.earlyTools.includes("search_poi") ? "助手还提前查了超市。" : "";
+        points.push(["T2 句中停顿", pause.userStartMs, navigation + (sample.evaluation.eouPrematureCutInCount ?
+          "助手在句中停顿处抢话。" : "停顿处创建了回复，但未听到抢话。") + search]);
+        points.push(["T3 真打断", interrupt.userStartMs, `主驾开始打断到清空播放队列：${msFmt(interrupt.bargeInStopMs)}。`]);
+      }
+      const buttons = points.map(([title, at, detail]) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = title;
+        button.addEventListener("click", async () => {
+          audio.currentTime = Math.max(0, at / 1000 - 0.5);
+          cue.textContent = detail;
+          try {
+            await audio.play();
+          } catch (err) {
+            if (err.name !== "AbortError") cue.textContent = `播放失败：${err.message}`;
+          }
+        });
+        return button;
+      });
+      document.getElementById("zhTurns").replaceChildren(...buttons);
+    };
+    select.addEventListener("change", showSample);
+    select.selectedIndex = samples.findIndex(r => r.config === "C5_zh_idle" && r.scenario.startsWith("S11_"));
+    showSample();
+    wireAudioElements(app, true);
+  } catch (err) {
+    app.textContent = `中文复测加载失败（${err.message}）。其他对比仍可使用。`;
+  }
+}
+
 async function loadS2s() {
   const app = document.getElementById("s2sApp");
   try {
@@ -1674,6 +1772,7 @@ function applyHashParams() {
   if (!raw) return;
 
   const foldMap = {
+    foldZh: "foldZh",
     foldS2s: "foldS2s",
     foldNotes: "foldNotes",
     foldScorecards: "foldScorecards",
@@ -1771,8 +1870,8 @@ function bindEvents() {
   });
 
   document.getElementById("fixtureKindSelect").addEventListener("change", renderFixtures);
-  document.querySelector('a[href="#foldS2s"]').addEventListener("click", () => {
-    document.getElementById("foldS2s").open = true;
+  document.querySelectorAll('a[href="#foldS2s"], a[href="#foldZh"]').forEach(link => {
+    link.addEventListener("click", () => { document.getElementById(link.hash.slice(1)).open = true; });
   });
   window.addEventListener("hashchange", applyHashParams);
 }
@@ -1791,6 +1890,7 @@ async function init() {
       syncToolbarUI();
       renderScenarios();
     }
+    loadZh();
     loadS2s();
   } catch (err) {
     document.getElementById("scenariosApp").innerHTML = `

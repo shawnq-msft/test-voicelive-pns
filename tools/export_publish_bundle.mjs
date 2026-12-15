@@ -8,7 +8,7 @@
  * 3. Writes sanitized `docs/pns_benchmark_report.md` with working relative links to `../audio/runs/*.mp3`
  *    and `../results/<runId>/...`.
  * 4. Writes `player-data.json`, `.nojekyll`, and `docs/listening_review.html` (redirect to `../index.html`).
- * With --s2s, export only the separate latency study and selected listening samples.
+ * With --s2s or --zh, export only the corresponding study and selected listening samples.
  */
 
 import { spawn } from "node:child_process";
@@ -216,6 +216,90 @@ function aggregateRuns(configId, label, runs) {
   };
 }
 
+function studyCosts(rows) {
+  const sum = (value) => rows.reduce((n, r) => n + value(r), 0);
+  const totalUsd = sum((r) => r.cost.totalUsd);
+  const minutes = sum((r) => r.durationMs) / 60000;
+  const perMin = rows.map((r) => r.cost.usdPerMin);
+  const categories = ["textInput", "cachedTextInput", "audioInput", "cachedAudioInput", "textOutput", "audioOutput"];
+  return {
+    totalUsd, minutes, weightedUsdPerMin: totalUsd / minutes,
+    medianUsdPerMin: computeMedian(perMin), minUsdPerMin: Math.min(...perMin), maxUsdPerMin: Math.max(...perMin),
+    meters: categories.map((key) => ({
+      key, tokens: sum((r) => r.usage[key]), usd: sum((r) => r.cost[`${key}Usd`]),
+    })),
+  };
+}
+
+async function exportZh() {
+  const read = (id) => JSON.parse(fs.readFileSync(path.join(ROOT, "runs", id, "s2s.json"), "utf8"));
+  const { runId, rows, missingJobs } = read("zh_v1");
+  const smoke = read("zh_v1_smoke");
+  const arms = ["C5_zh_control", "C5_zh_multi", "C5_zh_idle"];
+  const planned = new Set();
+  for (const arm of arms) {
+    for (const scenario of ["S0", "S1", "S2", "S3", "S4", "S9", "S10", "S11"]) {
+      const repeats = scenario === "S9" || scenario === "S11" ? 3 : 1;
+      for (let r = 1; r <= repeats; r++) planned.add(`${arm}_${scenario}_r${r}`);
+    }
+  }
+  if (runId !== "zh_v1" || missingJobs.length || rows.length !== planned.size ||
+      smoke.runId !== "zh_v1_smoke" || smoke.missingJobs.length || smoke.rows.length !== 1 ||
+      smoke.rows[0].config !== arms[2] || smoke.rows[0].scenario !== "S11_cabin_aside" ||
+      !smoke.rows[0].echoPassed || smoke.rows[0].idle?.length !== 2 || smoke.rows[0].turns.length !== 3) {
+    throw new Error("Incomplete Chinese VAD study");
+  }
+  const audio = [];
+  const fields = ["config", "scenario", "repeat", "status", "overlayId", "startMs", "endMs", "untilMs",
+    "wasAgentSpeaking", "priorInput", "validIdle", "started", "committed", "transcriptCount", "separateAddressee",
+    "created", "firstPacketMs", "firstAudibleMs", "toolCalls", "nextTurn", "nextKeywordRecall",
+    "nextToolsPassed", "nextToolsTotal", "nextAsr", "nextAudibleMs", "nextRetained"];
+  const csv = [fields.join(",")];
+  for (const row of rows) {
+    const scene = row.scenario.split("_")[0];
+    const key = `${row.config}_${scene}_r${row.repeat}`;
+    const idleCount = scene === "S11" ? 2 : ["S0", "S10"].includes(scene) ? 0 : 1;
+    const turnCount = ["S0", "S9"].includes(scene) ? 4 : 3;
+    const validCue = (ms) => Number.isFinite(ms) && ms >= 0 && ms < row.durationMs;
+    if (!planned.delete(key) || !row.echoPassed || row.status === "infra_error" ||
+        row.apiVersion !== "2026-07-15" || row.region !== "eastus2" ||
+        row.model !== "gpt-realtime-2.1" || row.voiceType !== "azure-standard" ||
+        row.voice !== "zh-CN-XiaoxiaoMultilingualNeural" || row.chunkMs !== 100 ||
+        row.vad !== (row.config === arms[0] ? "azure_semantic_vad" : "azure_semantic_vad_multilingual") ||
+        row.idleClassifier !== (row.config === arms[2] ? 0.5 : null) || row.silenceMs !== 500 ||
+        row.eou !== "microsoft-decision-1.1" || row.noiseReduction !== "azure_personal_noise_suppression" ||
+        row.detectionInput !== "mas_dns" || row.transcription !== "azure-speech-streaming" ||
+        row.idle?.length !== idleCount || row.turns.length !== turnCount ||
+        row.turns.some((t) => !validCue(t.userStartMs)) ||
+        (scene === "S10" && (row.playbackProbes?.length !== 3 ||
+          row.playbackProbes.some((p) => !validCue(p.actualStartMs) || typeof p.triggeredFalseEvent !== "boolean")))) {
+      throw new Error(`Unexpected Chinese study session: ${key}`);
+    }
+    for (const probe of row.idle) {
+      const record = { ...row, ...probe };
+      if (fields.some((field) => record[field] === undefined) ||
+          !validCue(probe.startMs) || !(probe.startMs < probe.endMs && probe.endMs < probe.untilMs && probe.untilMs < row.durationMs)) {
+        throw new Error(`Incomplete idle audit: ${key} ${probe.overlayId}`);
+      }
+      csv.push(fields.map((field) => csvEscape(record[field])).join(","));
+    }
+    if (row.repeat === 1 && ["S2", "S9", "S10", "S11"].includes(scene)) {
+      const folder = `${row.config}__${row.scenario}__r1`;
+      audio.push({ wav: path.join(ROOT, "runs", runId, folder, "recording_stereo.wav"), file: `${key}.mp3` });
+      row.audioUrl = `./audio/zh/${key}.mp3`;
+    }
+  }
+  const out = path.join(ROOT, "results", "zh");
+  const audioDir = path.join(ROOT, "audio", "zh");
+  fs.mkdirSync(audioDir, { recursive: true });
+  await runPool(audio, CONCURRENCY, ({ wav, file }) => transcodeWavToMp3(wav, path.join(audioDir, file)));
+  const summary = { runId, arms, costs: studyCosts(rows), excludedSmoke: smoke.rows[0], rows };
+  fs.mkdirSync(out, { recursive: true });
+  fs.writeFileSync(path.join(out, "summary.json"), JSON.stringify(summary, null, 2) + "\n");
+  fs.writeFileSync(path.join(out, "idle.csv"), "\uFEFF" + csv.join("\r\n") + "\r\n");
+  console.log(`Exported ${rows.length} calls, ${csv.length - 1} idle windows, ${audio.length} stereo samples.`);
+}
+
 async function exportS2s() {
   // Publish only this study, not every local experiment or raw Azure session.
   const phases = {
@@ -258,18 +342,7 @@ async function exportS2s() {
       }
     }
   }
-  const sum = (value) => rows.reduce((n, r) => n + value(r), 0);
-  const totalUsd = sum((r) => r.cost.totalUsd);
-  const minutes = sum((r) => r.durationMs) / 60000;
-  const perMin = rows.map((r) => r.cost.usdPerMin);
-  const categories = ["textInput", "cachedTextInput", "audioInput", "cachedAudioInput", "textOutput", "audioOutput"];
-  const costs = {
-    totalUsd, minutes, weightedUsdPerMin: totalUsd / minutes,
-    medianUsdPerMin: computeMedian(perMin), minUsdPerMin: Math.min(...perMin), maxUsdPerMin: Math.max(...perMin),
-    meters: categories.map((key) => ({
-      key, tokens: sum((r) => r.usage[key]), usd: sum((r) => r.cost[`${key}Usd`]),
-    })),
-  };
+  const costs = studyCosts(rows);
   const fields = ["phase", "runId", "model", "config", "scenario", "repeat", "status", "turnIndex",
     "userEndMs", "onset", "s2sMs", "reason", "endToStopMs", "stopToPacketMs", "packetToSpeechMs",
     "fixtureEndToPacketMs", "beforeToolFollowup", "toolFollowupMs", "toolChecksPassed", "toolChecksTotal",
@@ -290,6 +363,7 @@ async function exportS2s() {
 }
 
 async function main() {
+  if (args.includes("--zh")) return exportZh();
   if (args.includes("--s2s")) return exportS2s();
   if (!fs.existsSync(RUN_DIR)) {
     throw new Error(`Run directory not found: ${RUN_DIR}`);

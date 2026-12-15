@@ -4,7 +4,7 @@ import { SAMPLE_RATE, SAMPLES_PER_MS, loadWavPcm16Samples } from "./audio-mixer.
 import { computeMedian, evaluateRunResult } from "./evaluator.js";
 import { parseToolArguments } from "./mock-tools.js";
 import { isRunDeadlocked } from "./report.js";
-import type { FixtureManifest, RunResult, ScenarioDef, TurnResult } from "./types.js";
+import type { FixtureManifest, OverlayExecutionRecord, RunResult, ScenarioDef, TurnResult } from "./types.js";
 import { getNestedPath } from "./voicelive-runner.js";
 
 const FRAME_MS = 10;
@@ -14,7 +14,10 @@ const MIN_ENERGY = FRAME * 300 ** 2;
 interface TimingEvent {
   type: string;
   timelineMs: number;
-  turnIndex?: number;
+  turnIndex?: number | null;
+  itemId?: string | null;
+  callId?: string;
+  name?: string;
   belongsToActiveTurn?: boolean;
   responseId?: string;
   playbackStartMs?: number;
@@ -24,6 +27,7 @@ interface TimingEvent {
   agentStillPlaying?: boolean;
   bargeInDetectionMs?: number;
   bargeInStopLatencyMs?: number | null;
+  transcript?: string;
 }
 
 export function auditBargeIn(events: TimingEvent[], turnIndex: number) {
@@ -60,6 +64,44 @@ function firstSpeechStart(stereo: Buffer, fromMs: number, untilMs: number): numb
     if (energy >= MIN_ENERGY) return ms;
   }
   return null;
+}
+
+/** Count windows, not utterances: the addressed name can be committed separately from the question. */
+export function auditIdleWindow(
+  overlay: Pick<OverlayExecutionRecord, "overlayId" | "actualStartMs" | "actualEndMs" | "wasAgentSpeaking">,
+  next: Pick<TurnResult, "turnIndex" | "userAudioStartOffsetMs" | "toolChecksPassed" | "toolChecksTotal" | "keywordRecall">,
+  events: TimingEvent[], stereo: Buffer,
+) {
+  const { actualStartMs: startMs, actualEndMs: endMs, overlayId } = overlay;
+  const untilMs = next.userAudioStartOffsetMs;
+  if (startMs >= endMs || untilMs <= endMs || untilMs * SAMPLES_PER_MS * 4 > stereo.length) {
+    throw new Error(`Incomplete idle window ${overlayId}`);
+  }
+  const window = events.filter((e) => e.timelineMs >= startMs && e.timelineMs < untilMs && !e.turnIndex);
+  const commits = window.filter((e) => e.type === "input_audio_buffer.committed");
+  const transcripts = window.filter((e) => e.type === "conversation.item.input_audio_transcription.completed" &&
+    e.transcript?.trim() && e.itemId && commits.some((c) => c.itemId === e.itemId));
+  const replies = window.filter((e) => e.type === "response.created" && !e.belongsToActiveTurn);
+  const packet = window.find((e) => e.type === "response.audio.first_delta" && !e.belongsToActiveTurn && e.responseId &&
+    replies.some((r) => r.responseId === e.responseId && r.timelineMs <= e.timelineMs));
+  const firstAudibleMs = firstSpeechStart(stereo, startMs, untilMs);
+  // In continuous babble a previous utterance may still be open, or be committed late.
+  const priorSpeech = events.filter((e) => e.timelineMs < startMs &&
+    (e.type === "input_audio_buffer.speech_started" || e.type === "input_audio_buffer.speech_stopped"));
+  const priorInput = priorSpeech.at(-1)?.type === "input_audio_buffer.speech_started" ||
+    commits.some((c) => c.itemId && priorSpeech.some((e) => e.itemId === c.itemId));
+  const validIdle = !priorInput && !overlay.wasAgentSpeaking && (firstAudibleMs === null ||
+    (packet !== undefined && firstAudibleMs >= (packet.playbackStartMs ?? packet.timelineMs)));
+  return {
+    overlayId, startMs, endMs, untilMs, wasAgentSpeaking: overlay.wasAgentSpeaking, priorInput, validIdle,
+    started: window.some((e) => e.type === "input_audio_buffer.speech_started"),
+    committed: commits.length > 0, transcriptCount: transcripts.length,
+    separateAddressee: transcripts.some((e) => /^小李[\p{P}\s]*$/u.test(e.transcript!.trim())),
+    created: replies.length > 0, firstPacketMs: packet?.timelineMs ?? null, firstAudibleMs,
+    toolCalls: window.filter((e) => e.type === "tool.executed").length,
+    nextTurn: next.turnIndex, nextKeywordRecall: next.keywordRecall,
+    nextToolsPassed: next.toolChecksPassed, nextToolsTotal: next.toolChecksTotal,
+  };
 }
 
 export function measureTurn(
@@ -172,6 +214,7 @@ export function writeS2sReport(root: string, runId: string, runs: RunResult[], s
     const { status, summary: evaluation } = evaluateRunResult(
       scenario, audited, r.overlays, r.spuriousTranscripts, r.overlapQa, r.echoValidation.passed, r.infraError,
     );
+    const zh = r.configId.startsWith("C5_zh_");
     const turns = scenario.turns.map(({ turnIndex }) => {
       const index = audited.findIndex((t) => t.turnIndex === turnIndex);
       const turn = audited[index];
@@ -181,12 +224,21 @@ export function writeS2sReport(root: string, runId: string, runs: RunResult[], s
       const asset = manifest.assets[turn.primaryAssetId];
       if (!asset) throw new Error(`Missing primary fixture ${turn.primaryAssetId}`);
       const primary = loadWavPcm16Samples(path.join(root, asset.wavPath));
-      const until = r.turns[index + 1]?.userAudioStartOffsetMs ?? r.durationMs;
+      const next = r.turns[index + 1];
+      const probe = zh ? r.overlays.find((o) => o.timing === "before_turn_idle" && o.turnIndex === next?.turnIndex) : undefined;
+      const until = probe?.actualStartMs ?? next?.userAudioStartOffsetMs ?? r.durationMs;
       const timing = measureTurn(turn, primary, wav.subarray(44), events, until);
       const tools = turn.toolCalls.map((call) => call.name);
       const earlyTools = turn.toolCalls.filter((call) => timing.userEndMs !== undefined && call.offsetMs < timing.userEndMs);
       return {
         turnIndex, ...timing, s2sMs: timing.s2sMs ?? null,
+        ...(zh && {
+          userStartMs: turn.userAudioStartOffsetMs,
+          asrPresent: Boolean(turn.userTranscript.trim()), cer: turn.normalizedCer, keywordRecall: turn.keywordRecall,
+          overlappingBystander: r.overlays.some((o) => o.turnIndex === turnIndex && o.kind === "bystander" &&
+            o.timing === "during_primary_speech"),
+          leaked: turn.bystanderLeakedKeywords.length > 0,
+        }),
         fixtureEndToPacketMs: turn.firstAiAudioLatencyMs,
         toolChecksPassed: turn.toolChecksPassed, toolChecksTotal: turn.toolChecksTotal,
         earlyTools: earlyTools.map((call) => call.name),
@@ -196,8 +248,32 @@ export function writeS2sReport(root: string, runId: string, runs: RunResult[], s
         bargeInStopMs: turn.bargeInStopMs,
       };
     });
+    const idle = zh && status !== "infra_error"
+      ? r.overlays.filter((o) => o.timing === "before_turn_idle").map((o) => {
+          const next = audited.find((t) => t.turnIndex === o.turnIndex);
+          const timing = turns.find((t) => t.turnIndex === o.turnIndex);
+          if (!next || !timing) throw new Error(`Missing command after ${o.overlayId}`);
+          const nextAudibleMs = "onset" in timing ? timing.onset ?? null : null;
+          const nextAsr = Boolean(next.userTranscript.trim());
+          return {
+            ...auditIdleWindow(o, next, events, wav.subarray(44)),
+            nextAsr, nextAudibleMs, nextRetained: nextAsr && nextAudibleMs !== null &&
+              next.toolChecksTotal > 0 && next.toolChecksPassed === next.toolChecksTotal,
+          };
+        })
+      : [];
     return {
       config: r.configId, scenario: r.scenarioId, repeat: r.repeatIndex,
+      ...(zh && {
+        idle,
+        playbackProbes: r.overlays.filter((o) => o.timing === "during_ai_playback")
+          .map(({ kind, actualStartMs, triggeredFalseEvent }) => ({ kind, actualStartMs, triggeredFalseEvent })),
+        uncreditedTools: events.filter((e) => e.type === "tool.executed" &&
+          !r.turns.some((t) => t.toolCalls.some((c) => c.callId === e.callId)))
+          .map(({ timelineMs, name }) => ({ timelineMs, name })),
+        idleClassifier: getNestedPath(r.sessionUpdatedRaw,
+          "turn_detection.speech_start_detection.while_assistant_not_speaking.turn_taking_classifier.threshold") ?? null,
+      }),
       model: r.model, voice: getNestedPath(r.sessionUpdatedRaw, "voice.name") ?? null,
       voiceType: getNestedPath(r.sessionUpdatedRaw, "voice.type") ?? null,
       chunkMs: r.micChunkMs ?? 100, apiVersion: r.apiVersion, region: r.region,

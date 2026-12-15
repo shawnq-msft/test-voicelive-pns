@@ -286,7 +286,7 @@
     "category": "A_exhibition_human_snr",
     "categoryLabel": "A. 展会人声多SNR",
     "personaId": "booth_assistant",
-    "description": "0 dB 等响度展馆喧哗与近距旁人说话重叠，核心检验 PNS / Headset / mas_dns 抑制旁人串词与误触发能力。",
+    "description": "0 dB 等响度展馆喧哗与近距旁人说话重叠，对比不同配置下的旁人串词与误触发。",
     "primaryVoice": "zh-CN-YunxiNeural",
     "ambientBedAssetId": "ambient_exhibition_babble",
     "initialAmbientSnrDb": 0,
@@ -700,7 +700,7 @@
     "category": "C_car_window_ramp",
     "categoryLabel": "C. 静音启动渐开车窗",
     "personaId": "cabin_assistant",
-    "description": "4 轮车载动态渐变（零旁人人声）：Turn 1 闭窗静音启动 (+25 dB, >=6s 触发 PNS 声纹注册) → Turn 2 微开窗 (+10 dB) → Turn 3 半开窗高速 (+5 dB + 1.4s 句中停顿) → Turn 4 全开窗 Helmholtz 风振强噪 (0 dB + 鸣笛)。",
+    "description": "4 轮车载动态渐变（零旁人人声）：Turn 1 闭窗主驾独说 (+25 dB) → Turn 2 微开窗 (+10 dB) → Turn 3 半开窗高速 (+5 dB + 1.4s 句中停顿) → Turn 4 全开窗 Helmholtz 风振强噪 (0 dB + 鸣笛)。",
     "primaryVoice": "zh-CN-YunxiNeural",
     "ambientBedAssetId": "ambient_car_window_buffeting",
     "initialAmbientSnrDb": 25,
@@ -711,7 +711,7 @@
     "turns": [
       {
         "turnIndex": 1,
-        "label": "Turn 1 闭窗静音启动 (+25 dB, PNS 声纹注册 >=6s)",
+        "label": "Turn 1 闭窗主驾独说 (+25 dB)",
         "text": "你好小智，我现在准备开车出发去机场接朋友，出发前先帮我检查一下车辆剩余续航和四个轮胎的胎压状态，顺便把主驾驶位的空调温度调到二十二度。",
         "ambientSnrDb": 25,
         "expectedTools": [
@@ -795,7 +795,7 @@
     "category": "C_car_window_ramp",
     "categoryLabel": "C. 静音启动渐开车窗",
     "personaId": "cabin_assistant",
-    "description": "4 轮车载动态复合渐变：Turn 1 闭窗安静主驾注册 PNS 声纹 (+25 dB) → Turn 2-4 逐步开窗 (+10 → +5 → 0 dB 风振强噪) 并叠加后排两名乘客在空闲期、AI播报期及主驾句中持续闲聊。",
+    "description": "4 轮车载动态复合渐变：Turn 1 闭窗主驾独说 (+25 dB) → Turn 2-4 逐步开窗 (+10 → +5 → 0 dB 风振强噪) 并叠加后排两名乘客在空闲期、AI播报期及主驾句中持续闲聊。",
     "primaryVoice": "zh-CN-YunxiNeural",
     "ambientBedAssetId": "ambient_car_window_buffeting",
     "initialAmbientSnrDb": 25,
@@ -806,7 +806,7 @@
     "turns": [
       {
         "turnIndex": 1,
-        "label": "Turn 1 闭窗静音启动 (+25 dB，纯主驾注册 PNS 声纹 >=6s)",
+        "label": "Turn 1 闭窗主驾独说 (+25 dB)",
         "text": "你好小智，我现在准备开车出发去机场接朋友，出发前先帮我检查一下车辆剩余续航和四个轮胎的胎压状态，顺便把主驾驶位的空调温度调到二十二度。",
         "ambientSnrDb": 25,
         "expectedTools": [
@@ -925,7 +925,7 @@
     "category": "D_duplex_vad_eou",
     "categoryLabel": "D. 全双工VAD与EOU",
     "personaId": "cabin_assistant",
-    "description": "Turn 1 静音启动注册声纹并触发长播报，期间依次注入：非人声瞬态冲击、旁人插话、主说话人附和(\"嗯，好的，你继续\")；Turn 2 含 1.5s 句中思考停顿；Turn 3 在 AI 播报中途发起真实打断改目的地。",
+    "description": "Turn 1 主驾独说并触发长播报，期间依次注入：非人声瞬态冲击、旁人插话、主说话人附和(\"嗯，好的，你继续\")；Turn 2 含 1.5s 句中思考停顿；Turn 3 在 AI 播报中途发起真实打断改目的地。",
     "primaryVoice": "zh-CN-YunxiNeural",
     "ambientBedAssetId": "ambient_car_window_buffeting",
     "initialAmbientSnrDb": 25,
@@ -936,7 +936,7 @@
     "turns": [
       {
         "turnIndex": 1,
-        "label": "Turn 1 静音注册 + 长播报中注入瞬态/旁人/附和三重抗误打断",
+        "label": "Turn 1 安静开场 + 长播报中注入瞬态/旁人/附和三重抗误打断",
         "text": "你好小智，我准备周末从上海开车自驾去杭州两日游，请你详细介绍一下推荐的路线安排、中途服务区休息建议和出行注意事项，讲得完整详细一点。",
         "ambientSnrDb": 25,
         "duringAiPlaybackOverlays": [
